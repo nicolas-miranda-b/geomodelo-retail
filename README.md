@@ -8,17 +8,19 @@ cuánto les quitaría a las tiendas propias, el alquiler y los costos que lo vue
 simple para comparar y una sensibilidad que dice qué dato cambiaría la recomendación.
 
 
-> **Datos simulados.** La red vial es real (© colaboradores de OpenStreetMap, ODbL). La población, el
-> ingreso, las tiendas, la competencia, las ventas y el alquiler son **simulados** con una semilla fija;
-> el local tipo, el margen bruto y el costo fijo son **supuestos**. No son datos de ningún cliente ni de
-> ninguna empresa.
+> **Datos reales y simulados.** La red vial es real (© colaboradores de OpenStreetMap, ODbL) y la
+> **población y el nivel socioeconómico son reales**: el Censo 2024 del INE por hexágono, del
+> [proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6). Las tiendas, la competencia, las ventas
+> y el alquiler son **simulados** con una semilla fija; el gasto por persona, el local tipo, el margen
+> bruto y el costo fijo son **supuestos**. No son datos de ningún cliente ni de ninguna empresa.
 
 **Moneda y horizonte.** Todo en bolivianos (Bs) **al mes**, con el local ya maduro; el alquiler, en Bs
 por m² al mes; las distancias, en km en línea recta.
 
 **In English.** A retail site-selection case for Santa Cruz de la Sierra, Bolivia. The city is an H3
-hexagon grid built on the real OpenStreetMap road network; population, income, stores, sales and rent
-are simulated with a fixed seed, and store costs are stated assumptions. A vectorized Huff gravity model
+hexagon grid built on the real OpenStreetMap road network, with real population and a relative income
+index from Bolivia's 2024 census (proyecto-6); stores, sales and rent are simulated with a fixed seed,
+and spending per person and store costs are stated assumptions. A vectorized Huff gravity model
 allocates demand to stores; a Ridge baseline and a gradient-boosting model, validated leaving one store
 out, correct Huff with catchment features. Every hexagon is scored as a new store: new sales minus
 cannibalization of the existing network, times gross margin, minus rent and fixed costs, gives a monthly
@@ -27,7 +29,7 @@ and stress-tested on rent, spending and the Huff distance exponent, with analyti
 `make reproducir` regenerates every number, sentence and figure below.
 
 <!-- cifras-ingles:inicio -->
-**Recommendation** (seed 20261128; simulated demand, sales and rent; amounts in bolivianos per month): open at site 1, 6.4 km north of the city centre, with a contribution margin of **Bs 440,423 per month** (net sales Bs 3,298,973 × 22 % gross margin, minus Bs 65,351 rent and Bs 220,000 staff and utilities). It stays the winner in all 15 one-at-a-time scenarios (rent ±30 %, spending ±20 %, Huff distance exponent ±25 %). The nearest tipping point: if site 1's actual new sales come in 7.5 % below the estimate, site 2 wins; the sales model's leave-one-store-out error is 7.5 % (MAPE), so the field check that matters is the site's sales potential, not the rent. A simple rule of thumb (2.0 km catchment with the most people, no own store closer than 2.1 km) picks a site ranked 73 of 474 and leaves Bs 292,223 per month on the table.
+**Recommendation** (seed 20261128; 2024 census population and income index, simulated stores, sales and rent; amounts in bolivianos per month): open at site 1, 8.6 km north-east of the city centre, with a contribution margin of **Bs 1,031,169 per month** (net sales Bs 5,952,638 × 22 % gross margin, minus Bs 58,411 rent and Bs 220,000 staff and utilities). It stays the winner in all 15 one-at-a-time scenarios (rent ±30 %, spending ±20 %, Huff distance exponent ±25 %). The nearest tipping point: if site 1's actual new sales come in 5.3 % below the estimate, site 2 wins; the sales model's leave-one-store-out error is 7.3 % (MAPE), so the field check that matters is the site's sales potential, not the rent. A simple rule of thumb (2.0 km catchment with the most people, no own store closer than 2.1 km) picks a site ranked 161 of 474 and leaves Bs 816,631 per month on the table.
 <!-- cifras-ingles:fin -->
 
 ## La pregunta
@@ -41,44 +43,44 @@ qué error se está estimando la venta y cuál es el dato que conviene ir a veri
 ## Recomendación
 
 <!-- cifras:inicio -->
-Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya maduro); alquiler en Bs por m² al mes. **Población, tiendas, ventas y alquiler simulados; local tipo, margen bruto y costo fijo, supuestos.**
+Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya maduro); alquiler en Bs por m² al mes. **Población e índice de ingreso del Censo 2024 (INE); tiendas, ventas y alquiler simulados; gasto por persona, local tipo, margen bruto y costo fijo, supuestos.**
 
-**Abrir en el sitio 1: norte, a 6,4 km del centro** (hexágono H3 `888b221843fffff`). Deja un margen de contribución de **Bs 440.423 al mes**: venta neta de Bs 3.298.973 × 22 % de margen bruto, menos Bs 65.351 de alquiler (Bs 65 por m² × 1.000 m²) y Bs 220.000 de personal y servicios. Siguiendo la regla simple (ver «Línea base») se dejarían de ganar Bs 292.223 al mes.
+**Abrir en el sitio 1: noreste, a 8,6 km del centro** (hexágono H3 `888b221b31fffff`). Deja un margen de contribución de **Bs 1.031.169 al mes**: venta neta de Bs 5.952.638 × 22 % de margen bruto, menos Bs 58.411 de alquiler (Bs 58 por m² × 1.000 m²) y Bs 220.000 de personal y servicios. Siguiendo la regla simple (ver «Línea base») se dejarían de ganar Bs 816.631 al mes.
 
-**Por qué gana.** El sitio 1 deja Bs 59.675 más de margen al mes que el sitio 2, sobre todo porque le quita Bs 292.544 menos a las tiendas propias (Bs 64.360 de margen); además, vende Bs 40.255 más (Bs 8.856 de margen); en contra, paga Bs 13.541 más de alquiler. Al sitio 3 (noreste, a 6,3 km del centro) le saca Bs 86.678.
+**Por qué gana.** El sitio 1 deja Bs 82.746 más de margen al mes que el sitio 2, sobre todo porque vende Bs 1.368.562 más (Bs 301.084 de margen); en contra, le quita Bs 934.361 más a las tiendas propias (Bs 205.559 de margen) y paga Bs 12.778 más de alquiler. Al sitio 3 (noreste, a 7,9 km del centro) le saca Bs 114.035.
 
-**Qué dato de campo cambiaría la decisión.** Si la venta nueva real del sitio 1 resulta un 7,5 % menor que la estimada (menos de Bs 3.354.894 al mes en vez de Bs 3.626.144), conviene el sitio 2 (norte, a 7,4 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,5 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 65 a Bs 125 por m² para cambiar la decisión.
+**Qué dato de campo cambiaría la decisión.** Si la venta nueva real del sitio 1 resulta un 5,3 % menor que la estimada (menos de Bs 6.777.391 al mes en vez de Bs 7.153.509), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 141 por m² para cambiar la decisión.
 
 **Los 3 mejores sitios por margen, lado a lado:**
 
 |  | Sitio 1 | Sitio 2 | Sitio 3 |
 |---|---:|---:|---:|
-| Zona | Norte, a 6,4 km del centro | Norte, a 7,4 km del centro | Noreste, a 6,3 km del centro |
-| Venta nueva | Bs 3.626.144 | Bs 3.585.890 | Bs 2.868.296 |
-| Canibalización (a las tiendas propias) | −Bs 327.171 | −Bs 619.715 | −Bs 46.037 |
-| Venta neta | Bs 3.298.973 | Bs 2.966.175 | Bs 2.822.259 |
-| Alquiler por m² | Bs 65 | Bs 52 | Bs 47 |
-| Alquiler del local | Bs 65.351 | Bs 51.810 | Bs 47.152 |
-| **Margen de contribución** | **Bs 440.423** | **Bs 380.748** | **Bs 353.745** |
+| Zona | Noreste, a 8,6 km del centro | Sur, a 9,8 km del centro | Noreste, a 7,9 km del centro |
+| Venta nueva | Bs 7.153.509 | Bs 5.784.947 | Bs 5.845.276 |
+| Canibalización (a las tiendas propias) | −Bs 1.200.870 | −Bs 266.510 | −Bs 352.303 |
+| Venta neta | Bs 5.952.638 | Bs 5.518.437 | Bs 5.492.974 |
+| Alquiler por m² | Bs 58 | Bs 46 | Bs 71 |
+| Alquiler del local | Bs 58.411 | Bs 45.633 | Bs 71.320 |
+| **Margen de contribución** | **Bs 1.031.169** | **Bs 948.423** | **Bs 917.134** |
 | Competidores a 1 km | 0 | 0 | 0 |
-| Tienda propia más cercana | 2,5 km | 3,2 km | 3,6 km |
-| Vía troncal a 1 km o menos | 3,7 km | 3,8 km | 0,0 km |
+| Tienda propia más cercana | 3,6 km | 4,3 km | 4,9 km |
+| Vía troncal a 1 km o menos | 0,0 km | 0,0 km | 0,0 km |
 | Puesto por venta neta | 1 | 2 | 3 |
 
 **Los 10 mejores sitios por margen** (separados al menos 1,2 km, sin celdas que ya tienen tienda; la columna «puesto por venta neta» es el ranking sin costos):
 
 | # | Zona | Venta nueva | Canibalización | Venta neta | Alquiler por m² | Margen de contribución | Puesto por venta neta | Competidores a 1 km |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Norte, a 6,4 km del centro | Bs 3.626.144 | Bs 327.171 | Bs 3.298.973 | Bs 65 | **Bs 440.423** | 1 | 0 |
-| 2 | Norte, a 7,4 km del centro | Bs 3.585.890 | Bs 619.715 | Bs 2.966.175 | Bs 52 | **Bs 380.748** | 2 | 0 |
-| 3 | Noreste, a 6,3 km del centro | Bs 2.868.296 | Bs 46.037 | Bs 2.822.259 | Bs 47 | **Bs 353.745** | 3 | 0 |
-| 4 | Norte, a 7,9 km del centro | Bs 3.515.625 | Bs 846.642 | Bs 2.668.983 | Bs 64 | **Bs 303.401** | 4 | 0 |
-| 5 | Noreste, a 7,8 km del centro | Bs 2.786.335 | Bs 167.138 | Bs 2.619.198 | Bs 54 | **Bs 302.637** | 5 | 0 |
-| 6 | Noreste, a 7,8 km del centro | Bs 2.586.603 | Bs 55.072 | Bs 2.531.531 | Bs 60 | **Bs 276.538** | 7 | 1 |
-| 7 | Noreste, a 6,3 km del centro | Bs 2.794.103 | Bs 323.765 | Bs 2.470.338 | Bs 54 | **Bs 269.165** | 10 | 0 |
-| 8 | Noroeste, a 5,3 km del centro | Bs 2.927.505 | Bs 411.892 | Bs 2.515.613 | Bs 65 | **Bs 268.811** | 9 | 1 |
-| 9 | Noreste, a 8,1 km del centro | Bs 2.526.903 | Bs 10.815 | Bs 2.516.088 | Bs 66 | **Bs 267.622** | 8 | 0 |
-| 10 | Norte, a 8,6 km del centro | Bs 3.266.241 | Bs 715.618 | Bs 2.550.623 | Bs 75 | **Bs 266.577** | 6 | 0 |
+| 1 | Noreste, a 8,6 km del centro | Bs 7.153.509 | Bs 1.200.870 | Bs 5.952.638 | Bs 58 | **Bs 1.031.169** | 1 | 0 |
+| 2 | Sur, a 9,8 km del centro | Bs 5.784.947 | Bs 266.510 | Bs 5.518.437 | Bs 46 | **Bs 948.423** | 2 | 0 |
+| 3 | Noreste, a 7,9 km del centro | Bs 5.845.276 | Bs 352.303 | Bs 5.492.974 | Bs 71 | **Bs 917.134** | 3 | 0 |
+| 4 | Noreste, a 6,3 km del centro | Bs 5.360.306 | Bs 48.672 | Bs 5.311.634 | Bs 64 | **Bs 884.374** | 5 | 0 |
+| 5 | Sur, a 8,2 km del centro | Bs 6.496.220 | Bs 1.258.729 | Bs 5.237.491 | Bs 89 | **Bs 843.571** | 6 | 1 |
+| 6 | Norte, a 6,9 km del centro | Bs 5.850.574 | Bs 523.437 | Bs 5.327.137 | Bs 113 | **Bs 838.917** | 4 | 0 |
+| 7 | Noreste, a 9,5 km del centro | Bs 6.974.268 | Bs 1.960.707 | Bs 5.013.561 | Bs 53 | **Bs 830.140** | 7 | 0 |
+| 8 | Noreste, a 9,5 km del centro | Bs 5.140.103 | Bs 232.896 | Bs 4.907.208 | Bs 45 | **Bs 814.445** | 9 | 0 |
+| 9 | Noreste, a 7,0 km del centro | Bs 5.980.657 | Bs 1.099.656 | Bs 4.881.001 | Bs 60 | **Bs 794.169** | 10 | 0 |
+| 10 | Noreste, a 10,2 km del centro | Bs 5.529.919 | Bs 727.574 | Bs 4.802.345 | Bs 53 | **Bs 783.952** | — | 0 |
 <!-- cifras:fin -->
 
 ![De la venta al margen de contribución en los tres mejores sitios](docs/img/comparacion.png)
@@ -109,11 +111,12 @@ quita casi el doble a la red; el sitio 3 casi no canibaliza, pero vende bastante
 |---|---|---|
 | Red vial: avenidas y calles principales | 3.935 vías, 977 km | **Real.** OpenStreetMap, ODbL |
 | Hexágonos H3 de resolución 8 (0,72 km² cada uno) | 544 | **Real**, calculado de la red vial |
-| Habitantes | 1.485.810 | **Simulado** |
-| Gasto mensual en la categoría | Bs 168,0 millones | **Simulado** |
+| Habitantes en la grilla | 1.419.203 en 459 hexágonos (de 2.060.163 en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)) |
+| Índice de ingreso del barrio (1 a 5) | percentil de población del nivel socioeconómico del censo | **Real**, relativo (no es un ingreso en Bs) |
+| Gasto mensual en la categoría | Bs 198,7 millones (Bs 72 a 208 por persona según el índice) | **Supuesto** sobre población real |
 | Tiendas propias y de la competencia | 24 y 52 | **Simulado** |
-| Venta observada de las tiendas propias | Bs 46,7 millones al mes | **Simulado** |
-| Alquiler de un local | Bs 33 a 137 por m² al mes (mediana Bs 56) | **Simulado** sobre supuestos |
+| Venta observada de las tiendas propias | Bs 73,4 millones al mes | **Simulado** |
+| Alquiler de un local | Bs 34 a 208 por m² al mes (mediana Bs 75) | **Simulado** sobre supuestos |
 | Local tipo | 1.000 m² | **Supuesto** |
 | Margen bruto de la categoría | 22 % de la venta | **Supuesto** |
 | Personal y servicios del local | Bs 220.000 al mes | **Supuesto** |
@@ -121,11 +124,14 @@ quita casi el doble a la red; el sitio 3 casi no canibaliza, pero vende bastante
 | Gasto en la categoría de toda la ciudad | ×0,8 a ×1,2 | **Escenario** (sensibilidad) |
 | Exponente de distancia de Huff | 1,5 a 2,5 (base 2) | **Escenario** (sensibilidad) |
 
-Con esos supuestos, 169 de los 474 hexágonos libres dejarían un margen de contribución positivo.
+Con esos supuestos, 269 de los 474 hexágonos libres dejarían un margen de contribución positivo.
 <!-- cifras-datos:fin -->
 
 - **Real:** la red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL 1.0) y lo que se
-  calcula de ella. Detalle, consulta y huella del archivo en [`data/LEEME.md`](data/LEEME.md).
+  calcula de ella, y la población por hexágono del Censo 2024 del INE con su índice de nivel
+  socioeconómico ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)). Detalle, fuentes y
+  huellas de los archivos en [`data/LEEME.md`](data/LEEME.md). La ciudad simulada de la primera versión
+  sigue disponible con `--poblacion simulada`.
 - **Simulado:** todo lo que en un proyecto real son datos del cliente o del mercado. Las reglas están
   en `simulacion.py` y `costos.py`, y las fórmulas en [`docs/metodo.md`](docs/metodo.md). Como los
   efectos los pone la simulación, que el modelo los aprenda muestra que el método funciona; no descubre
@@ -143,9 +149,10 @@ Código bajo licencia MIT. Los datos viales y lo derivado de ellos se distribuye
 
 1. **La ciudad en hexágonos.** Grilla H3 de resolución 8 (0,72 km², unas siete cuadras) sobre la red
    vial real. Cada hexágono lleva su distancia al centro y los km de vía por clase.
-2. **Cuánta gente y cuánto gasta** (simulado). Población según la distancia al centro y la presencia
-   de vías; un índice de ingreso de 1 a 5, más alto hacia el noroeste; gasto en la categoría según el
-   ingreso. Demanda = población × gasto.
+2. **Cuánta gente y cuánto gasta** (real y supuesto). Población de cada hexágono según el Censo 2024
+   del INE; un índice de ingreso de 1 a 5 que es la posición del hexágono en el nivel socioeconómico del
+   censo (percentil de población); gasto en la categoría según ese índice (supuesto). Demanda =
+   población × gasto.
 3. **Las tiendas** (simuladas). 24 propias y 52 de la competencia, sobre avenidas y separadas entre sí.
 4. **Gravedad (modelo de Huff), vectorizada con numpy.** Cada tienda atrae según atracción /
    distancia², con un alcance de 3 km y un 0,12 de «fuga» a otros canales.
@@ -171,8 +178,10 @@ Las fórmulas, con el lugar del código donde está cada una, en [`docs/metodo.m
 ![Venta neta de un local nuevo y los 10 mejores sitios por margen](docs/img/venta_neta.png)
 
 El mapa de venta neta no se parece al de demanda: el centro tiene más gasto, pero ya está cubierto por
-tiendas propias (canibalización alta) y por la competencia. Los mejores sitios quedan en el norte y el
-noreste, con ingreso medio a medio-alto y sin ninguna tienda propia a 2 km o menos.
+tiendas propias (canibalización alta) y por la competencia. Con la población del censo, los mejores
+sitios quedan en la periferia del noreste y del sur, en barrios densos de ingreso bajo a medio que la red
+simulada no cubre. Con la ciudad simulada de la primera versión, que ponía la gente más cerca del centro,
+quedaban en el norte: la población real cambia la recomendación.
 
 ![Demanda mensual por hexágono, tiendas propias y competencia](docs/img/demanda.png)
 
@@ -189,19 +198,19 @@ La regla: **el hexágono libre con más población a 2,0 km y sin tienda propia 
 
 |  | Regla simple | Modelo (sitio 1) |
 |---|---:|---:|
-| Zona | Noreste, a 4,7 km del centro | Norte, a 6,4 km del centro |
-| Habitantes a 2,0 km | 98.025 | 68.228 |
-| Venta nueva | Bs 2.145.534 | Bs 3.626.144 |
-| Canibalización (a las tiendas propias) | −Bs 168.458 | −Bs 327.171 |
-| Venta neta | Bs 1.977.076 | Bs 3.298.973 |
-| Alquiler por m² | Bs 67 | Bs 65 |
-| Alquiler del local | Bs 66.757 | Bs 65.351 |
-| **Margen de contribución** | **Bs 148.200** | **Bs 440.423** |
-| Competidores a 1 km | 2 | 0 |
-| Tienda propia más cercana | 2,3 km | 2,5 km |
-| Vía troncal a 1 km o menos | 4,1 km | 3,7 km |
+| Zona | Sureste, a 8,4 km del centro | Noreste, a 8,6 km del centro |
+| Habitantes a 2,0 km | 102.482 | 77.853 |
+| Venta nueva | Bs 4.277.675 | Bs 7.153.509 |
+| Canibalización (a las tiendas propias) | −Bs 2.019.263 | −Bs 1.200.870 |
+| Venta neta | Bs 2.258.412 | Bs 5.952.638 |
+| Alquiler por m² | Bs 62 | Bs 58 |
+| Alquiler del local | Bs 62.312 | Bs 58.411 |
+| **Margen de contribución** | **Bs 214.539** | **Bs 1.031.169** |
+| Competidores a 1 km | 1 | 0 |
+| Tienda propia más cercana | 2,3 km | 3,6 km |
+| Vía troncal a 1 km o menos | 0,0 km | 0,0 km |
 
-Siguiendo la regla se dejan de ganar **Bs 292.223 al mes** de margen de contribución (66 % del margen del sitio 1). El sitio de la regla queda en el **puesto 73 de 474** hexágonos libres ordenados por margen. El sitio del modelo deja Bs 292.223 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 1.480.611 más (Bs 325.734 de margen; no tiene competidores a 1 km y el sitio de la regla, 2 competidores); además, paga Bs 1.405 menos de alquiler; en contra, le quita Bs 158.713 más a las tiendas propias (Bs 34.917 de margen).
+Siguiendo la regla se dejan de ganar **Bs 816.631 al mes** de margen de contribución (79 % del margen del sitio 1). El sitio de la regla queda en el **puesto 161 de 474** hexágonos libres ordenados por margen. El sitio del modelo deja Bs 816.631 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 2.875.833 más (Bs 632.683 de margen; no tiene competidores a 1 km y el sitio de la regla, 1 competidor); además, le quita Bs 818.393 menos a las tiendas propias (Bs 180.046 de margen; su tienda propia más cercana está a 3,6 km y la del sitio de la regla, a 2,3 km) y paga Bs 3.901 menos de alquiler.
 <!-- cifras-linea-base:fin -->
 
 ## Validación del modelo de ventas
@@ -211,21 +220,22 @@ Validación dejando una tienda fuera (24 tiendas propias, 24 entrenamientos por 
 
 | Modelo | MAPE | Sesgo (error medio) | Error absoluto medio | Tiendas con error > 20 % |
 |---|---:|---:|---:|---:|
-| Solo gravedad (Huff calibrado) | 13,0 % | +1,1 % | Bs 251.752 al mes | 5 de 24 |
-| Huff + Ridge (línea base) | 10,5 % | +0,6 % | Bs 203.038 al mes | 1 de 24 |
-| **Huff + gradient boosting** (elegido) | 7,5 % | −0,5 % | Bs 148.489 al mes | 0 de 24 |
+| Solo gravedad (Huff calibrado) | 11,1 % | +0,9 % | Bs 356.290 al mes | 2 de 24 |
+| Huff + Ridge (línea base) | 12,6 % | +2,5 % | Bs 388.117 al mes | 3 de 24 |
+| **Huff + gradient boosting** (elegido) | 7,3 % | −0,5 % | Bs 226.204 al mes | 2 de 24 |
 
-El modelo elegido, Huff + gradient boosting, lleva el MAPE de 13,0 % (solo gravedad) a 7,5 %; lo que más pesa en el boosting: `ingreso_1500m` (0,56), `troncal_km` (0,15), `propias_2km` (0,12).
+El modelo elegido, Huff + gradient boosting, lleva el MAPE de 11,1 % (solo gravedad) a 7,3 %; lo que más pesa en el boosting: `troncal_km` (0,39), `ingreso_1500m` (0,19), `competidores_1km` (0,09).
 <!-- cifras-validacion:fin -->
 
 ![Venta observada contra predicha, dejando cada tienda fuera](docs/img/validacion.png)
 
 Aquí «línea base» es la de aprendizaje automático (Ridge); la regla de expansión está en la sección
-anterior. Cada punto es una tienda que el modelo no vio al entrenar; la banda gris es ±10 %. Con solo
-gravedad varias tiendas se escapan más de un 20 %; los modelos que aprenden la corrección cierran la
-nube. El gradient boosting se acerca al piso que pone el ruido de la simulación: un desvío de 7 % que
-ningún atributo explica, con un error medio esperado de alrededor de 5,6 %. Ese error es del orden de
-la caída de venta que cambiaría la recomendación (ver «Sensibilidad»).
+anterior. Cada punto es una tienda que el modelo no vio al entrenar; la banda gris es ±10 %. La
+corrección lineal (Ridge) no le gana a la gravedad sola: con 24 tiendas y 10 atributos, una recta agrega
+más ruido que señal, y el efecto del ingreso del barrio es una curva en S. El gradient boosting sí
+aprende la corrección y se acerca al piso que pone el ruido de la simulación: un desvío de 7 % que ningún
+atributo explica, con un error medio esperado de alrededor de 5,6 %. Ese error es del orden de la caída
+de venta que cambiaría la recomendación (ver «Sensibilidad»).
 
 ## Sensibilidad
 
@@ -247,58 +257,62 @@ exacta (las pruebas la comparan con el recálculo completo). Un quiebre fuera de
 como «sin quiebre en un rango razonable».
 
 <!-- cifras-sensibilidad:inicio -->
-Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escenarios**. El margen del sitio 1 va de Bs 295.268 a Bs 585.578 al mes; lo que más lo mueve es el gasto en la categoría (×0,80: Bs 295.268; ×1,20: Bs 585.578). Su ventaja sobre el sitio 2 no baja de Bs 43.418 al mes.
+Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escenarios**. El margen del sitio 1 va de Bs 769.253 a Bs 1.293.085 al mes; lo que más lo mueve es el gasto en la categoría (×0,80: Bs 769.253; ×1,20: Bs 1.293.085). Su ventaja sobre el sitio 2 no baja de Bs 52.213 al mes.
 
 | Supuesto | Valor | Ganador | Margen del ganador | ¿Cambia? | Margen del sitio 1 | Ventaja sobre el sitio 2 |
 |---|---:|---|---:|:-:|---:|---:|
-| Alquiler de todos los locales | ×0,70 | Sitio 1 | Bs 460.028 | no | Bs 460.028 | Bs 63.737 |
-| Alquiler de todos los locales | ×0,85 | Sitio 1 | Bs 450.226 | no | Bs 450.226 | Bs 61.706 |
-| Alquiler de todos los locales | ×1,00 | Sitio 1 | Bs 440.423 | no | Bs 440.423 | Bs 59.675 |
-| Alquiler de todos los locales | ×1,15 | Sitio 1 | Bs 430.620 | no | Bs 430.620 | Bs 57.644 |
-| Alquiler de todos los locales | ×1,30 | Sitio 1 | Bs 420.818 | no | Bs 420.818 | Bs 55.613 |
-| Gasto en la categoría (toda la ciudad) | ×0,80 | Sitio 1 | Bs 295.268 | no | Bs 295.268 | Bs 45.032 |
-| Gasto en la categoría (toda la ciudad) | ×0,90 | Sitio 1 | Bs 367.846 | no | Bs 367.846 | Bs 52.354 |
-| Gasto en la categoría (toda la ciudad) | ×1,00 | Sitio 1 | Bs 440.423 | no | Bs 440.423 | Bs 59.675 |
-| Gasto en la categoría (toda la ciudad) | ×1,10 | Sitio 1 | Bs 513.000 | no | Bs 513.000 | Bs 66.997 |
-| Gasto en la categoría (toda la ciudad) | ×1,20 | Sitio 1 | Bs 585.578 | no | Bs 585.578 | Bs 74.318 |
-| Exponente de distancia de Huff | 1,5 | Sitio 1 | Bs 423.926 | no | Bs 423.926 | Bs 43.418 |
-| Exponente de distancia de Huff | 1,75 | Sitio 1 | Bs 433.474 | no | Bs 433.474 | Bs 52.474 |
-| Exponente de distancia de Huff | 2 | Sitio 1 | Bs 440.423 | no | Bs 440.423 | Bs 59.675 |
-| Exponente de distancia de Huff | 2,25 | Sitio 1 | Bs 445.028 | no | Bs 445.028 | Bs 65.302 |
-| Exponente de distancia de Huff | 2,5 | Sitio 1 | Bs 447.426 | no | Bs 447.426 | Bs 69.586 |
+| Alquiler de todos los locales | ×0,70 | Sitio 1 | Bs 1.048.692 | no | Bs 1.048.692 | Bs 86.579 |
+| Alquiler de todos los locales | ×0,85 | Sitio 1 | Bs 1.039.931 | no | Bs 1.039.931 | Bs 84.663 |
+| Alquiler de todos los locales | ×1,00 | Sitio 1 | Bs 1.031.169 | no | Bs 1.031.169 | Bs 82.746 |
+| Alquiler de todos los locales | ×1,15 | Sitio 1 | Bs 1.022.407 | no | Bs 1.022.407 | Bs 80.829 |
+| Alquiler de todos los locales | ×1,30 | Sitio 1 | Bs 1.013.646 | no | Bs 1.013.646 | Bs 78.912 |
+| Gasto en la categoría (toda la ciudad) | ×0,80 | Sitio 1 | Bs 769.253 | no | Bs 769.253 | Bs 63.641 |
+| Gasto en la categoría (toda la ciudad) | ×0,90 | Sitio 1 | Bs 900.211 | no | Bs 900.211 | Bs 73.193 |
+| Gasto en la categoría (toda la ciudad) | ×1,00 | Sitio 1 | Bs 1.031.169 | no | Bs 1.031.169 | Bs 82.746 |
+| Gasto en la categoría (toda la ciudad) | ×1,10 | Sitio 1 | Bs 1.162.127 | no | Bs 1.162.127 | Bs 92.298 |
+| Gasto en la categoría (toda la ciudad) | ×1,20 | Sitio 1 | Bs 1.293.085 | no | Bs 1.293.085 | Bs 101.851 |
+| Exponente de distancia de Huff | 1,5 | Sitio 1 | Bs 1.052.766 | no | Bs 1.052.766 | Bs 52.213 |
+| Exponente de distancia de Huff | 1,75 | Sitio 1 | Bs 1.043.077 | no | Bs 1.043.077 | Bs 66.562 |
+| Exponente de distancia de Huff | 2 | Sitio 1 | Bs 1.031.169 | no | Bs 1.031.169 | Bs 82.746 |
+| Exponente de distancia de Huff | 2,25 | Sitio 1 | Bs 1.016.414 | no | Bs 1.016.414 | Bs 99.582 |
+| Exponente de distancia de Huff | 2,5 | Sitio 1 | Bs 998.263 | no | Bs 998.263 | Bs 115.881 |
 
 **Quiebres:** con qué multiplicador otro sitio alcanza al sitio 1 (cuenta exacta: el margen es lineal en cada uno de estos datos). Un quiebre fuera de ×0,5 a ×2,0 se lee como «sin quiebre en un rango razonable».
 
 | Dato que se mueve | Contra | Quiebre | En el quiebre | ¿Entre ×0,5 y ×2,0? |
 |---|---|---:|---|:-:|
-| Alquiler de todos los locales | sitio 2 | ×5,41 (+440,7 %) | alquiler del sitio 1: Bs 353 por m² | no |
-| Alquiler de todos los locales | sitio 3 | ×5,76 (+476,3 %) | alquiler del sitio 1: Bs 377 por m² | no |
-| Alquiler de todos los locales | cualquier hexágono libre (el primero es el sitio 2) | ×5,41 (+440,7 %) | alquiler del sitio 1: Bs 353 por m² | no |
-| Gasto en la categoría (toda la ciudad) | sitio 2 | ×0,18 (−81,5 %) | gasto −82 % | no |
-| Gasto en la categoría (toda la ciudad) | sitio 3 | ×0,17 (−82,6 %) | gasto −83 % | no |
-| Gasto en la categoría (toda la ciudad) | cualquier hexágono libre (el primero es el sitio 2) | ×0,18 (−81,5 %) | gasto −82 % | no |
-| Alquiler del sitio 1 | sitio 2 | ×1,91 (+91,3 %) | alquiler del sitio 1: Bs 125 por m² | **sí** |
-| Alquiler del sitio 1 | sitio 3 | ×2,33 (+132,6 %) | alquiler del sitio 1: Bs 152 por m² | no |
-| Venta nueva del sitio 1 | sitio 2 | ×0,93 (−7,5 %) | venta nueva del sitio 1: Bs 3.354.894 al mes | **sí** |
-| Venta nueva del sitio 1 | sitio 3 | ×0,89 (−10,9 %) | venta nueva del sitio 1: Bs 3.232.153 al mes | **sí** |
+| Alquiler de todos los locales | sitio 2 | ×7,48 (+647,5 %) | alquiler del sitio 1: Bs 437 por m² | no |
+| Alquiler de todos los locales | sitio 3 | no se cruzan | — | no |
+| Alquiler de todos los locales | cualquier hexágono libre (el primero es el sitio 2) | ×7,48 (+647,5 %) | alquiler del sitio 1: Bs 437 por m² | no |
+| Gasto en la categoría (toda la ciudad) | sitio 2 | ×0,13 (−86,6 %) | gasto −87 % | no |
+| Gasto en la categoría (toda la ciudad) | sitio 3 | no se cruzan | — | no |
+| Gasto en la categoría (toda la ciudad) | cualquier hexágono libre (el primero es el sitio 2) | ×0,13 (−86,6 %) | gasto −87 % | no |
+| Alquiler del sitio 1 | sitio 2 | ×2,42 (+141,7 %) | alquiler del sitio 1: Bs 141 por m² | no |
+| Alquiler del sitio 1 | sitio 3 | ×2,95 (+195,2 %) | alquiler del sitio 1: Bs 172 por m² | no |
+| Venta nueva del sitio 1 | sitio 2 | ×0,95 (−5,3 %) | venta nueva del sitio 1: Bs 6.777.391 al mes | **sí** |
+| Venta nueva del sitio 1 | sitio 3 | ×0,93 (−7,2 %) | venta nueva del sitio 1: Bs 6.635.168 al mes | **sí** |
 
-**El quiebre más cercano.** Si la venta nueva real del sitio 1 resulta un 7,5 % menor que la estimada (menos de Bs 3.354.894 al mes en vez de Bs 3.626.144), conviene el sitio 2 (norte, a 7,4 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,5 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 65 a Bs 125 por m² para cambiar la decisión.
+**El quiebre más cercano.** Si la venta nueva real del sitio 1 resulta un 5,3 % menor que la estimada (menos de Bs 6.777.391 al mes en vez de Bs 7.153.509), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 141 por m² para cambiar la decisión.
 <!-- cifras-sensibilidad:fin -->
 
 ![Tornado: margen del sitio 1 y su ventaja sobre el sitio 2 con cada supuesto movido](docs/img/sensibilidad.png)
 
 ## Límites
 
-- **Los datos de demanda, ventas y alquiler son inventados, y los costos son supuestos.** Las cifras
-  en Bs muestran el orden de magnitud del método, no el mercado de Santa Cruz.
+- **La población es real; las ventas, el alquiler y el gasto por persona no.** Las tiendas y sus
+  ventas son simuladas y los costos son supuestos: las cifras en Bs muestran el orden de magnitud del
+  método, no el mercado de Santa Cruz. El índice de ingreso es relativo (un percentil), no Bs por mes.
+- **La grilla no cubre toda el área metropolitana.** Es la máscara urbana de 11,5 km alrededor de la
+  plaza: la gente de Warnes, Cotoca, La Guardia o El Torno que queda fuera no entra en la demanda.
 - **Margen de contribución mensual, no rentabilidad.** No hay inversión inicial (obra, equipamiento,
   garantía del alquiler), ni maduración (un local nuevo vende menos los primeros meses), ni costos
   centrales. Sin eso no hay período de recupero ni valor actual.
 - **24 tiendas son pocas para aprender.** La validación dejando una tienda fuera es la honesta con
   tan pocos datos, pero su MAPE tiene mucha varianza: con otra semilla puede cambiar varios puntos, y
-  elegir el modelo por esa misma validación la hace algo optimista. El boosting además le da peso a
-  `propias_2km`, que en la simulación no tiene ningún efecto: con 24 tiendas aparecen correlaciones
-  espurias.
+  elegir el modelo por esa misma validación la hace algo optimista. El boosting pone arriba los tres
+  efectos que puso la simulación (troncal, ingreso del barrio y competidores a 1 km), pero también le da
+  peso a atributos que en la simulación no tienen ningún efecto, como la distancia al centro: con 24
+  tiendas aparecen correlaciones espurias.
 - **La sensibilidad mueve un supuesto a la vez**, no combinaciones. Con el exponente de Huff no se
   reentrena el modelo de ventas ni se recalibra la escala de Huff, así que también cambia el nivel de
   la venta, no solo su reparto.
@@ -316,8 +330,8 @@ Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escen
 
 | Pieza | Fuente real |
 |---|---|
-| Población y hogares por zona | Censo de Población y Vivienda 2024 del INE, a nivel de manzana o zona censal, llevado a hexágonos. |
-| Ingreso o nivel socioeconómico | Encuestas de hogares del INE, valor del suelo o del m², consumo con tarjeta por zona si hay acceso. |
+| Población y hogares por zona | **Ya está:** Censo de Población y Vivienda 2024 del INE por hexágono ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)). |
+| Ingreso o nivel socioeconómico | **En parte:** el NSE del censo ordena los barrios; para pasarlo a Bs, encuestas de hogares del INE, valor del m² o consumo con tarjeta por zona. |
 | Gasto en la categoría | Encuesta de presupuestos familiares o la venta del propio cliente por zona de residencia. |
 | Ventas por tienda | Venta mensual por punto de venta, al menos dos años, con m², horario y fecha de apertura. |
 | De dónde vienen los clientes | Tarjeta de fidelidad, delivery o facturas con NIT: calibra el exponente de distancia y el alcance de Huff con datos. |
@@ -437,7 +451,8 @@ src/geomodelo/
   config.py       parámetros y supuestos con nombre (semilla, Huff, costos, sensibilidad)
   vias.py         carga de la red vial, índice vial, km por clase y máscara urbana
   grilla.py       grilla H3 con atributos y matriz de distancias
-  simulacion.py   población, ingreso, tiendas y ventas observadas (simulados, documentados)
+  censo.py        población e índice de ingreso del Censo 2024 (proyecto-6)
+  simulacion.py   tiendas y ventas observadas (simulados); la población simulada de la primera demo
   huff.py         Huff vectorizado: reparto y efecto de abrir un local en cada candidato
   ventas.py       atributos del área de influencia, Ridge y gradient boosting, validación
   expansion.py    venta nueva, canibalización, venta neta y ranking con separación
