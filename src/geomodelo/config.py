@@ -17,6 +17,8 @@ SEMILLA = 20261128
 CENTRO: tuple[float, float] = (-17.7833, -63.1821)  # plaza 24 de Septiembre (lat, lon)
 
 RUTA_VIAS = Path("data/scz_vias.json")
+RUTA_CENSO = Path("data/censo_h3r8.csv")  # Censo 2024 del INE por hexágono, del proyecto-6
+FUENTES_POBLACION = ("censo", "simulada")
 DIR_SALIDAS = Path("outputs")
 DIR_FIGURAS = Path("docs/img")
 DIR_WEB = Path("outputs/web")
@@ -84,6 +86,8 @@ class Parametros:
 
     semilla: int = SEMILLA
     centro: tuple[float, float] = CENTRO
+    # Población e ingreso: "censo" (INE 2024, proyecto-6) o "simulada" (la ciudad de la primera demo)
+    poblacion: str = "censo"
     # Grilla
     resolucion: int = 8
     radio_km: float = 11.5
@@ -113,6 +117,8 @@ class Parametros:
     sensibilidad: SupuestosSensibilidad = field(default_factory=SupuestosSensibilidad)
 
     def __post_init__(self) -> None:
+        if self.poblacion not in FUENTES_POBLACION:
+            raise ValueError(f"la población es {' o '.join(FUENTES_POBLACION)}, no {self.poblacion!r}")
         if self.radio_km <= 0 or self.alcance_km <= 0:
             raise ValueError("el radio y el alcance tienen que ser positivos")
         if self.exponente_distancia <= 0:
@@ -125,6 +131,6 @@ class Parametros:
             raise ValueError("la fuga tiene que ser positiva: es lo que se compra fuera de la red modelada")
 
 
-def escenario_chico(semilla: int = SEMILLA) -> Parametros:
+def escenario_chico(semilla: int = SEMILLA, poblacion: str = "censo") -> Parametros:
     """Una ciudad de 4 km de radio con 8 tiendas propias y 12 de la competencia (pruebas y CI)."""
-    return Parametros(semilla=semilla, radio_km=4.0, n_propias=8, n_competencia=12, n_mejores=4)
+    return Parametros(semilla=semilla, poblacion=poblacion, radio_km=4.0, n_propias=8, n_competencia=12, n_mejores=4)

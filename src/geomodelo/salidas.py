@@ -37,10 +37,22 @@ from geomodelo.sensibilidad import NOMBRE_FACTOR, Quiebre
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO, ajustar_final, columna
 from geomodelo.vias import CLASES, NOMBRE_CLASE
 
-AVISO = (
+AVISO_SIMULADA = (
     "Red vial real (© colaboradores de OpenStreetMap, ODbL). Población, ingreso, tiendas y ventas "
     "simulados con semilla fija: no son datos de ningún cliente."
 )
+AVISO_CENSO = (
+    "Red vial real (© colaboradores de OpenStreetMap, ODbL). Población e índice de ingreso del Censo 2024 "
+    "(INE; elaboración propia por hexágono, proyecto-6). Tiendas y ventas simuladas con semilla fija: no son "
+    "datos de ningún cliente."
+)
+
+
+def aviso(res: Resultado) -> str:
+    """Qué es real y qué es simulado, según de dónde salió la población."""
+    return AVISO_CENSO if res.params.poblacion == "censo" else AVISO_SIMULADA
+
+
 AVISO_COSTOS = (
     "Alquiler simulado; local tipo, margen bruto y costo fijo son supuestos a confirmar con corredores "
     "y con el negocio."
@@ -123,7 +135,7 @@ def hexagonos_geojson(res: Resultado) -> dict[str, Any]:
                 "properties": props,
             }
         )
-    return {"type": "FeatureCollection", "aviso": AVISO, "features": features}
+    return {"type": "FeatureCollection", "aviso": aviso(res), "features": features}
 
 
 def filas_mejores(res: Resultado) -> list[dict[str, Any]]:
@@ -224,7 +236,7 @@ def resumen(res: Resultado) -> dict[str, Any]:
     return {
         "proyecto": "Geomodelo de expansión — Santa Cruz de la Sierra",
         "version": __version__,
-        "aviso": AVISO,
+        "aviso": aviso(res),
         "parametros": {
             "semilla": res.params.semilla,
             "resolucion_h3": res.params.resolucion,
@@ -402,7 +414,7 @@ def decision_json(res: Resultado, dec: Decision) -> dict[str, Any]:
     s = res.params.sensibilidad
     base = dec.linea_base
     return {
-        "aviso": AVISO,
+        "aviso": aviso(res),
         "aviso_costos": AVISO_COSTOS,
         "unidades": UNIDADES,
         "supuestos_costo": asdict(res.params.costos),

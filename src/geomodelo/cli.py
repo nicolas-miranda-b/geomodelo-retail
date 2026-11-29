@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from geomodelo import __version__, config
+from geomodelo.censo import cargar_censo
 from geomodelo.config import Parametros, escenario_chico
 from geomodelo.decision import decidir
 from geomodelo.formato import bs, millones, pct
@@ -30,6 +31,13 @@ def _argumentos() -> argparse.ArgumentParser:
     comun.add_argument("--semilla", type=int, default=config.SEMILLA, help="semilla de la simulación (%(default)s)")
     comun.add_argument("--vias", type=Path, default=config.RUTA_VIAS, help="red vial de OSM (%(default)s)")
     comun.add_argument(
+        "--poblacion",
+        choices=config.FUENTES_POBLACION,
+        default="censo",
+        help="población e ingreso: Censo 2024 del INE (proyecto-6) o la ciudad simulada (%(default)s)",
+    )
+    comun.add_argument("--censo", type=Path, default=config.RUTA_CENSO, help="censo por hexágono (%(default)s)")
+    comun.add_argument(
         "--rapido",
         action="store_true",
         help="ciudad chica de 4 km de radio (pruebas); las cifras no son las del README",
@@ -38,7 +46,7 @@ def _argumentos() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m geomodelo",
         description="Geomodelo de expansión de Santa Cruz de la Sierra "
-        "(datos simulados sobre la red vial real de OpenStreetMap).",
+        "(red vial de OpenStreetMap y población del Censo 2024; tiendas, ventas y alquiler simulados).",
     )
     parser.add_argument("--version", action="version", version=f"geomodelo {__version__}")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -64,10 +72,14 @@ def _argumentos() -> argparse.ArgumentParser:
 
 
 def _correr(args: argparse.Namespace, corregir: bool = True) -> tuple[Resultado, list[Via]]:
-    params = escenario_chico(args.semilla) if args.rapido else Parametros(semilla=args.semilla)
+    if args.rapido:
+        params = escenario_chico(args.semilla, args.poblacion)
+    else:
+        params = Parametros(semilla=args.semilla, poblacion=args.poblacion)
     vias = cargar_vias(args.vias)
+    censo = cargar_censo(args.censo) if args.poblacion == "censo" else None
     inicio = time.perf_counter()
-    res = ejecutar(params, vias, corregir=corregir)
+    res = ejecutar(params, vias, corregir=corregir, censo=censo)
     v = res.validacion
     print(
         f"Geomodelo (semilla {params.semilla}{', escenario rápido' if args.rapido else ''}): "

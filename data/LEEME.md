@@ -62,9 +62,29 @@ tiempo.
   (`indice_vial`, `vias_km_*`) son bases de datos derivadas de OSM: se distribuyen bajo la ODbL.
 - El código del repo es MIT (ver `LICENSE`); la licencia MIT no cubre estos datos.
 
+## `censo_h3r8.csv`: población por hexágono (dato real)
+
+**Fuente:** Instituto Nacional de Estadística de Bolivia (INE), Censo de Población y Vivienda 2024, fichas
+resumen del [geoportal](https://geoportal.ine.gob.bo). **Elaboración propia, no oficial**: la tabla sale de
+`outputs/hexagonos.csv` del [proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6), que pide al
+geoportal una ficha por hexágono H3 de resolución 8 en los seis municipios del área metropolitana y
+respeta el secreto estadístico (los hexágonos que el INE no publica se suman hacia arriba o quedan sin
+dato; nunca se reconstruyen).
+
+| Columna | Qué es |
+|---|---|
+| `h3` | Hexágono H3 de resolución 8 |
+| `fuente` | `hexagono` (su propia ficha), `grupo_r7` (estimado de un grupo de hexágonos no publicados) o `sin_dato` |
+| `poblacion` | Personas según el censo (vacío si `sin_dato`) |
+| `nse_indice` | Índice de nivel socioeconómico (promedio de 5 indicadores estandarizados) |
+| `nse_quintil` | Quintil de población del índice (1 a 5) |
+
+Para actualizarla: correr `make extraer` y `make reproducir` en el proyecto-6 y copiar esas cinco columnas.
+
 ## Lo que no está en esta carpeta
 
-Población, ingreso, gasto, tiendas, competencia, ventas y alquiler **no son datos**: los simulan
-`src/geomodelo/simulacion.py` y `src/geomodelo/costos.py` con semilla fija cada vez que se corre el
-modelo. El local tipo, el margen bruto y el costo fijo son supuestos con nombre en
+Ingreso en Bs, gasto, tiendas, competencia, ventas y alquiler **no son datos**: los simulan o los
+suponen `src/geomodelo/simulacion.py`, `src/geomodelo/censo.py` (gasto por persona) y
+`src/geomodelo/costos.py` con semilla fija cada vez que se corre el modelo. La población simulada de la
+primera versión sigue en `simulacion.py` (`--poblacion simulada`). El local tipo, el margen bruto y el costo fijo son supuestos con nombre en
 `src/geomodelo/config.py`. No hay datos de ningún cliente ni de ninguna empresa real.

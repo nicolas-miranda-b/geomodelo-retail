@@ -32,7 +32,23 @@ V_c = \sum_{\text{vértices en } c} w_{\text{clase}}
   que el índice vial, que depende de cuán detallado está el trazado en OSM; el índice se conserva
   porque es el que usa la simulación de la demo.
 
-## 2. Población, ingreso y demanda (simulados; `simulacion.py`)
+## 2. Población, ingreso y demanda (Censo 2024; `censo.py`)
+
+Por defecto la población y el índice de ingreso son reales: `data/censo_h3r8.csv`, la tabla por
+hexágono H3 de resolución 8 del [proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6) (fichas
+resumen del geoportal del Censo 2024 del INE, agregadas sin romper el secreto estadístico).
+
+* $P_c$ = personas del hexágono según el censo; 0 si no tiene manzanos o si el INE no lo publica.
+* $I_c = 1 + 4\,F(\text{NSE}_c)$, donde $F$ es la posición del hexágono en la distribución del índice
+  de nivel socioeconómico del censo, ponderada por población dentro de la grilla (punto medio). Va de 1
+  a 5 como el índice simulado, pero ordenado por el censo: cinco indicadores (educación superior, caja
+  o seguro privado, internet, gas por cañería, alcantarillado). Donde no hay NSE, $I_c = 3$.
+* Gasto y demanda con las mismas fórmulas de abajo: $g_c = 38 + 34\,I_c$ (supuesto) y $D_c = P_c\,g_c$.
+
+Para que las tiendas caigan en las mismas celdas que en la ciudad simulada, `poblacion_censo` consume
+del generador las mismas dos extracciones por celda que la simulación y las descarta.
+
+### La ciudad simulada de la primera versión (`--poblacion simulada`; `simulacion.py`)
 
 Población: densidad que cae con la distancia al centro y sube con la presencia de vías, con ruido
 lognormal; $A$ = 0,717 km² (el área de una celda; dentro de la ciudad varía menos de 0,5 %):
