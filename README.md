@@ -1,11 +1,12 @@
 # Geomodelo de expansión: dónde abrir la próxima tienda en Santa Cruz
 
+[![CI](https://github.com/nicolas-miranda-b/proyecto-1/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/proyecto-1/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/geomodelo/>
+
 Un caso de decisión, no solo un mapa: Santa Cruz de la Sierra (Bolivia) en hexágonos sobre la red vial
 real, un modelo de gravedad y un modelo de ventas validado que estiman cuánto vendería un local nuevo y
 cuánto les quitaría a las tiendas propias, el alquiler y los costos que lo vuelven margen, una regla
 simple para comparar y una sensibilidad que dice qué dato cambiaría la recomendación.
 
-Demo interactiva: <https://nicolas-miranda-b.github.io/proyectos/geomodelo/>
 
 > **Datos simulados.** La red vial es real (© colaboradores de OpenStreetMap, ODbL). La población, el
 > ingreso, las tiendas, la competencia, las ventas y el alquiler son **simulados** con una semilla fija;
