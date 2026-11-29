@@ -1,0 +1,4 @@
+sitio,h3,zona,lat,lon,puesto_margen,puesto_venta_neta,puesto_entre_libres,venta_bs,canibalizacion_bs,venta_neta_bs,margen_bruto_venta_bs,margen_perdido_canibalizacion_bs,alquiler_bs_m2,alquiler_bs,costo_fijo_bs,margen_bs,competidores_1km,propia_mas_cercana_km,troncal_1km_km,poblacion_2km
+1,888b221843fffff,"Norte, a 6,4 km del centro",-17.72973,-63.16039,1,1,1,3626144,327171,3298973,797752,71978,65.4,65351,220000,440423,0,2.47,3.74,68228
+2,888b221857fffff,"Norte, a 7,4 km del centro",-17.71693,-63.17067,2,2,4,3585890,619715,2966175,788896,136337,51.8,51810,220000,380748,0,3.2,3.77,48946
+3,888b221b13fffff,"Noreste, a 6,3 km del centro",-17.741,-63.14186,3,3,5,2868296,46037,2822259,631025,10128,47.2,47152,220000,353745,0,3.57,0.0,66942

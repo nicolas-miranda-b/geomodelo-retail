@@ -1,0 +1,16 @@
+factor,supuesto,multiplicador,valor,ganador_h3,ganador_zona,margen_ganador_bs,cambia_el_ganador,margen_sitio_1_bs,margen_sitio_2_bs,margen_sitio_3_bs,ventaja_sitio_1_sobre_2_bs
+alquiler,Alquiler de todos los locales,0.7,0.7,888b221843fffff,"Norte, a 6,4 km del centro",460028,no,460028,396291,367891,63737
+alquiler,Alquiler de todos los locales,0.85,0.85,888b221843fffff,"Norte, a 6,4 km del centro",450226,no,450226,388519,360818,61706
+alquiler,Alquiler de todos los locales,1.0,1.0,888b221843fffff,"Norte, a 6,4 km del centro",440423,no,440423,380748,353745,59675
+alquiler,Alquiler de todos los locales,1.15,1.15,888b221843fffff,"Norte, a 6,4 km del centro",430620,no,430620,372976,346672,57644
+alquiler,Alquiler de todos los locales,1.3,1.3,888b221843fffff,"Norte, a 6,4 km del centro",420818,no,420818,365205,339599,55613
+demanda,Gasto en la categoría (toda la ciudad),0.8,0.8,888b221843fffff,"Norte, a 6,4 km del centro",295268,no,295268,250236,229566,45032
+demanda,Gasto en la categoría (toda la ciudad),0.9,0.9,888b221843fffff,"Norte, a 6,4 km del centro",367846,no,367846,315492,291655,52354
+demanda,Gasto en la categoría (toda la ciudad),1.0,1.0,888b221843fffff,"Norte, a 6,4 km del centro",440423,no,440423,380748,353745,59675
+demanda,Gasto en la categoría (toda la ciudad),1.1,1.1,888b221843fffff,"Norte, a 6,4 km del centro",513000,no,513000,446004,415835,66997
+demanda,Gasto en la categoría (toda la ciudad),1.2,1.2,888b221843fffff,"Norte, a 6,4 km del centro",585578,no,585578,511260,477924,74318
+exponente,Exponente de distancia de Huff,0.75,1.5,888b221843fffff,"Norte, a 6,4 km del centro",423926,no,423926,380508,360246,43418
+exponente,Exponente de distancia de Huff,0.875,1.75,888b221843fffff,"Norte, a 6,4 km del centro",433474,no,433474,381000,358343,52474
+exponente,Exponente de distancia de Huff,1.0,2.0,888b221843fffff,"Norte, a 6,4 km del centro",440423,no,440423,380748,353745,59675
+exponente,Exponente de distancia de Huff,1.125,2.25,888b221843fffff,"Norte, a 6,4 km del centro",445028,no,445028,379726,347058,65302
+exponente,Exponente de distancia de Huff,1.25,2.5,888b221843fffff,"Norte, a 6,4 km del centro",447426,no,447426,377840,338663,69586
