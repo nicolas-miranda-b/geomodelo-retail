@@ -43,7 +43,7 @@ from geomodelo.geo import zona
 from geomodelo.grilla import contorno
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
-from geomodelo.salidas import AVISO, AVISO_COSTOS
+from geomodelo.salidas import AVISO_COSTOS, aviso
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR, Escenario, Quiebre
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO
 from geomodelo.vias import Via
@@ -106,7 +106,7 @@ def _mapa_base(
     eje.set_axis_off()
     figura.text(0.03, 0.962, titulo, fontsize=13, color=TINTA, weight="bold")
     figura.text(0.03, 0.935, subtitulo, fontsize=9, color=TINTA_2)
-    figura.text(0.03, 0.03, AVISO, fontsize=7, color=TINTA_2, wrap=True)
+    figura.text(0.03, 0.03, aviso(res), fontsize=7, color=TINTA_2, wrap=True)
     return figura, eje, norma
 
 
@@ -331,7 +331,7 @@ def figura_validacion(res: Resultado, ruta: Path) -> None:
         fontsize=8.5,
         color=TINTA_2,
     )
-    figura.text(0.07, 0.03, AVISO, fontsize=7, color=TINTA_2)
+    figura.text(0.07, 0.03, aviso(res), fontsize=7, color=TINTA_2)
     figura.savefig(ruta)
     plt.close(figura)
 
@@ -442,7 +442,7 @@ def figura_comparacion(res: Resultado, dec: Decision, ruta: Path) -> None:
         handlelength=1.0,
         columnspacing=1.4,
     )
-    _texto_abajo(figura, AVISO, AVISO_COSTOS)
+    _texto_abajo(figura, aviso(res), AVISO_COSTOS)
     figura.savefig(ruta)
     plt.close(figura)
 
@@ -565,7 +565,7 @@ def figura_sensibilidad(res: Resultado, dec: Decision, ruta: Path) -> None:
         handlelength=1.0,
         columnspacing=1.4,
     )
-    figura.text(0.03, 0.06, AVISO, fontsize=7, color=TINTA_2)
+    figura.text(0.03, 0.06, aviso(res), fontsize=7, color=TINTA_2)
     figura.text(0.03, 0.03, AVISO_COSTOS, fontsize=7, color=TINTA_2)
     figura.savefig(ruta)
     plt.close(figura)
@@ -669,8 +669,7 @@ def bloque_recomendacion(res: Resultado, dec: Decision) -> str:
     otros = [f"Al sitio {f.puesto} ({f.zona.lower()}) le saca {bs(uno.margen - f.margen)}." for f in comp.fichas[2:]]
     lineas = [
         f"Semilla {res.params.semilla}. Montos en **Bs al mes** (horizonte mensual, con el local ya maduro); "
-        "alquiler en Bs por m² al mes. **Población, tiendas, ventas y alquiler simulados; local tipo, margen "
-        "bruto y costo fijo, supuestos.**",
+        f"alquiler en Bs por m² al mes. **{_origen_corto(res)}**",
         "",
         f"**Abrir en el sitio 1: {uno.zona.lower()}** (hexágono H3 `{uno.h3}`). Deja un margen de "
         f"contribución de **{bs(uno.margen)} al mes**: venta neta de {bs(uno.neta)} × {pct(c.margen_bruto, 0)} "
@@ -694,9 +693,44 @@ def bloque_recomendacion(res: Resultado, dec: Decision) -> str:
     return "\n".join(lineas)
 
 
+def _origen_corto(res: Resultado) -> str:
+    if res.params.poblacion == "censo":
+        return (
+            "Población e índice de ingreso del Censo 2024 (INE); tiendas, ventas y alquiler simulados; gasto por "
+            "persona, local tipo, margen bruto y costo fijo, supuestos."
+        )
+    return "Población, tiendas, ventas y alquiler simulados; local tipo, margen bruto y costo fijo, supuestos."
+
+
+def _origen_ingles(res: Resultado) -> str:
+    if res.params.poblacion == "censo":
+        return "2024 census population and income index, simulated stores, sales and rent"
+    return "simulated demand, sales and rent"
+
+
+def _filas_poblacion(res: Resultado) -> list[str]:
+    p = res.poblacion
+    if res.censo is None:
+        return [
+            f"| Habitantes | {miles(float(p.poblacion.sum()))} | **Simulado** |",
+            f"| Gasto mensual en la categoría | {millones(float(p.demanda.sum()))} | **Simulado** |",
+        ]
+    con_gente = int((p.poblacion > 0).sum())
+    return [
+        f"| Habitantes en la grilla | {miles(float(p.poblacion.sum()))} en {miles(con_gente)} hexágonos (de "
+        f"{miles(res.censo.total)} en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono "
+        "([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)) |",
+        "| Índice de ingreso del barrio (1 a 5) | percentil de población del nivel socioeconómico del censo "
+        "| **Real**, relativo (no es un ingreso en Bs) |",
+        f"| Gasto mensual en la categoría | {millones(float(p.demanda.sum()))} (Bs "
+        f"{decimal(float(p.gasto_pc.min()), 0)} a {decimal(float(p.gasto_pc.max()), 0)} por persona según el "
+        "índice) | **Supuesto** sobre población real |",
+    ]
+
+
 def bloque_datos(res: Resultado) -> str:
     """Qué es real, qué es simulado, qué es supuesto y qué es escenario, con las cifras."""
-    g, p, v, c = res.grilla, res.poblacion, res.validacion, res.costos
+    g, v, c = res.grilla, res.validacion, res.costos
     s, sc = res.params.sensibilidad, res.params.costos
     via = res.resumen_vias
     km_total = sum(via["km_por_clase"].values())
@@ -710,8 +744,7 @@ def bloque_datos(res: Resultado) -> str:
         "| **Real.** OpenStreetMap, ODbL |",
         f"| Hexágonos H3 de resolución {res.params.resolucion} ({decimal(g.area_km2, 2)} km² cada uno) "
         f"| {miles(len(g))} | **Real**, calculado de la red vial |",
-        f"| Habitantes | {miles(float(p.poblacion.sum()))} | **Simulado** |",
-        f"| Gasto mensual en la categoría | {millones(float(p.demanda.sum()))} | **Simulado** |",
+        *_filas_poblacion(res),
         f"| Tiendas propias y de la competencia | {len(res.tiendas.propias)} y {len(res.tiendas.competencia)} "
         "| **Simulado** |",
         f"| Venta observada de las tiendas propias | {millones(float(v.observada.sum()))} al mes | **Simulado** |",
@@ -895,7 +928,7 @@ def bloque_ingles(res: Resultado, dec: Decision) -> str:
     )
     s = res.params.sensibilidad
     lineas = [
-        f"**Recommendation** (seed {res.params.semilla}; simulated demand, sales and rent; amounts in bolivianos "
+        f"**Recommendation** (seed {res.params.semilla}; {_origen_ingles(res)}; amounts in bolivianos "
         f"per month): open at site 1, {_zona_en(uno.zona)}, with a contribution margin of "
         f"**{_bs_en(uno.margen)} per month** (net sales {_bs_en(uno.neta)} × {round(100 * c.margen_bruto)} % "
         f"gross margin, minus {_bs_en(uno.alquiler_mes)} rent and {_bs_en(c.costo_fijo)} staff and utilities). "
@@ -962,7 +995,7 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
     lineas = [
         "# Reporte del geomodelo de expansión",
         "",
-        f"> {AVISO} {AVISO_COSTOS}",
+        f"> {aviso(res)} {AVISO_COSTOS}",
         "",
         "Generado por `python -m geomodelo report`. Se regenera igual con `make reproducir`.",
         "",

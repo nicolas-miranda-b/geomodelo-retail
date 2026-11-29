@@ -3,7 +3,8 @@
 Orden de los pasos (y de las extracciones del generador aleatorio):
 
 1. grilla H3 y atributos de cada hexágono (datos reales de OSM, sin azar);
-2. población e ingreso simulados (dos extracciones por celda);
+2. población e ingreso: del Censo 2024 (``censo.py``) o simulados; dos extracciones por celda en
+   los dos casos, así las tiendas caen en las mismas celdas;
 3. tiendas propias y de la competencia, y la atracción de cada competidor;
 4. Huff reparte la demanda entre las tiendas;
 5. ventas "observadas" de las tiendas propias (simuladas: Huff x efectos x ruido);
@@ -22,7 +23,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from geomodelo.config import Parametros
+from geomodelo.censo import Censo, cargar_censo, poblacion_censo
+from geomodelo.config import RUTA_CENSO, Parametros
 from geomodelo.costos import Costos, calcular_costos
 from geomodelo.expansion import Evaluacion, evaluar_sitios, mejores_sitios
 from geomodelo.grilla import Grilla, construir_grilla
@@ -45,6 +47,7 @@ class Resultado:
 
     params: Parametros
     corregido: bool  # False: solo gravedad, como la demo publicada
+    censo: Censo | None  # la tabla del censo si la población es la real
     resumen_vias: ResumenVias
     grilla: Grilla
     poblacion: Poblacion
@@ -84,11 +87,19 @@ class Resultado:
         return {int(i) for i in self.tiendas.todas}
 
 
-def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True) -> Resultado:
-    """Corre el geomodelo. Con ``corregir=False`` reproduce la demo publicada (solo Huff)."""
+def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True, censo: Censo | None = None) -> Resultado:
+    """Corre el geomodelo. Con ``corregir=False``, solo Huff (como la demo publicada).
+
+    Con ``params.poblacion == "censo"`` usa ``censo`` o, si no se pasa, lo lee de ``RUTA_CENSO``.
+    """
     rng = np.random.default_rng(params.semilla)
     grilla = construir_grilla(vias, params)
-    poblacion = simular_poblacion(grilla, params.centro, rng)
+    if params.poblacion == "censo":
+        censo = censo if censo is not None else cargar_censo(RUTA_CENSO)
+        poblacion = poblacion_censo(grilla, censo, rng)
+    else:
+        censo = None
+        poblacion = simular_poblacion(grilla, params.centro, rng)
     tiendas = ubicar_tiendas(grilla, params, rng)
 
     reparto = repartir(
@@ -141,6 +152,7 @@ def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True) -> Resu
     return Resultado(
         params=params,
         corregido=corregir,
+        censo=censo,
         resumen_vias=resumen_vias(vias),
         grilla=grilla,
         poblacion=poblacion,
