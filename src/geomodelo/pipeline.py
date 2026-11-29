@@ -1,0 +1,158 @@
+"""El cálculo completo, de las vías al ranking. Determinista: misma semilla, mismo resultado.
+
+Orden de los pasos (y de las extracciones del generador aleatorio):
+
+1. grilla H3 y atributos de cada hexágono (datos reales de OSM, sin azar);
+2. población e ingreso simulados (dos extracciones por celda);
+3. tiendas propias y de la competencia, y la atracción de cada competidor;
+4. Huff reparte la demanda entre las tiendas;
+5. ventas "observadas" de las tiendas propias (simuladas: Huff x efectos x ruido);
+6. modelos de ventas validados dejando una tienda fuera; se elige el de menor MAPE;
+7. cada hexágono como local nuevo: venta, canibalización, venta neta;
+8. alquiler simulado (generador aparte) y margen de contribución; ranking por margen.
+
+El ranking por venta neta se conserva (``mejores``): es el de la demo publicada.
+La línea base, la sensibilidad y la comparación de sitios están en ``decision.py``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from geomodelo.config import Parametros
+from geomodelo.costos import Costos, calcular_costos
+from geomodelo.expansion import Evaluacion, evaluar_sitios, mejores_sitios
+from geomodelo.grilla import Grilla, construir_grilla
+from geomodelo.huff import Reparto, evaluar_aperturas, repartir
+from geomodelo.simulacion import (
+    Poblacion,
+    Tiendas,
+    VentasObservadas,
+    simular_poblacion,
+    simular_ventas_observadas,
+    ubicar_tiendas,
+)
+from geomodelo.ventas import ModeloVentas, Validacion, ajustar_final, atributos, columna, validar_dejando_una_fuera
+from geomodelo.vias import ResumenVias, Via, resumen_vias
+
+
+@dataclass(frozen=True)
+class Resultado:
+    """Todo lo que calcula una corrida."""
+
+    params: Parametros
+    corregido: bool  # False: solo gravedad, como la demo publicada
+    resumen_vias: ResumenVias
+    grilla: Grilla
+    poblacion: Poblacion
+    tiendas: Tiendas
+    reparto: Reparto
+    observadas: VentasObservadas
+    atributos_propias: NDArray[np.float64]
+    validacion: Validacion
+    modelo: ModeloVentas
+    atributos_candidatos: NDArray[np.float64]
+    evaluacion: Evaluacion
+    mejores: list[int]  # ranking por venta neta (el de la demo publicada)
+    costos: Costos
+    mejores_margen: list[int]  # ranking principal: por margen de contribución
+
+    @property
+    def venta_huff_propias(self) -> NDArray[np.float64]:
+        return self.reparto.ventas[: len(self.tiendas.propias)]
+
+    @property
+    def venta_propias(self) -> NDArray[np.float64]:
+        """Venta de cada tienda propia: la observada, o la de Huff si se corre solo gravedad."""
+        return self.observadas.venta if self.corregido else self.venta_huff_propias
+
+    @property
+    def factor_propias(self) -> NDArray[np.float64]:
+        return self.venta_propias / self.venta_huff_propias
+
+    @property
+    def margen(self) -> NDArray[np.float64]:
+        """Margen de contribución mensual de abrir en cada hexágono (Bs al mes)."""
+        return self.costos.margen(self.evaluacion.neta)
+
+    @property
+    def ocupadas(self) -> set[int]:
+        """Celdas que ya tienen una tienda, propia o de la competencia."""
+        return {int(i) for i in self.tiendas.todas}
+
+
+def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True) -> Resultado:
+    """Corre el geomodelo. Con ``corregir=False`` reproduce la demo publicada (solo Huff)."""
+    rng = np.random.default_rng(params.semilla)
+    grilla = construir_grilla(vias, params)
+    poblacion = simular_poblacion(grilla, params.centro, rng)
+    tiendas = ubicar_tiendas(grilla, params, rng)
+
+    reparto = repartir(
+        poblacion.demanda,
+        grilla.distancias[:, tiendas.todas],
+        tiendas.atraccion,
+        params.alcance_km,
+        params.desfase_km,
+        params.fuga,
+        params.exponente_distancia,
+    )
+    n_propias = len(tiendas.propias)
+    huff_propias = reparto.ventas[:n_propias]
+    x_propias = atributos(tiendas.propias, huff_propias, grilla, poblacion, tiendas, son_propias=True)
+    observadas = simular_ventas_observadas(
+        huff_propias,
+        columna(x_propias, "troncal_km"),
+        columna(x_propias, "ingreso_1500m"),
+        columna(x_propias, "competidores_1km"),
+        rng,
+    )
+    validacion = validar_dejando_una_fuera(x_propias, huff_propias, observadas.venta, params.semilla)
+    modelo = ajustar_final(validacion.elegido, x_propias, huff_propias, observadas.venta, params.semilla)
+
+    candidatos = np.arange(len(grilla), dtype=np.int64)
+    apertura = evaluar_aperturas(
+        reparto,
+        grilla.distancias,
+        np.arange(n_propias, dtype=np.int64),
+        params.alcance_km,
+        params.desfase_km,
+        exponente=params.exponente_distancia,
+    )
+    x_candidatos = atributos(candidatos, apertura.venta, grilla, poblacion, tiendas, son_propias=False)
+    if corregir:
+        correccion = np.exp(modelo.predecir_log(x_candidatos))
+        factor = observadas.venta / huff_propias
+    else:
+        correccion, factor = np.ones(len(grilla)), np.ones(n_propias)
+    competidores = (grilla.distancias[:, tiendas.competencia] <= params.radio_competidores_km).sum(axis=1)
+    evaluacion = evaluar_sitios(
+        apertura, correccion, factor, competidores.astype(np.int64), params.umbral_afectada_bs, params.n_afectadas
+    )
+    ocupadas = {int(i) for i in tiendas.todas}
+    mejores = mejores_sitios(grilla, evaluacion.neta, ocupadas, params.separacion_ranking_km, params.n_mejores)
+    costos = calcular_costos(grilla, columna(x_candidatos, "ingreso_1500m"), params.costos, params.semilla)
+    mejores_margen = mejores_sitios(
+        grilla, costos.margen(evaluacion.neta), ocupadas, params.separacion_ranking_km, params.n_mejores
+    )
+    return Resultado(
+        params=params,
+        corregido=corregir,
+        resumen_vias=resumen_vias(vias),
+        grilla=grilla,
+        poblacion=poblacion,
+        tiendas=tiendas,
+        reparto=reparto,
+        observadas=observadas,
+        atributos_propias=x_propias,
+        validacion=validacion,
+        modelo=modelo,
+        atributos_candidatos=x_candidatos,
+        evaluacion=evaluacion,
+        mejores=mejores,
+        costos=costos,
+        mejores_margen=mejores_margen,
+    )

@@ -1,0 +1,130 @@
+"""Parámetros del geomodelo: todo lo que se puede cambiar está en un solo lugar.
+
+Los valores por defecto reproducen la ciudad simulada de la demo publicada en
+https://nicolas-miranda-b.github.io/proyectos/geomodelo/ (misma semilla, mismas tiendas).
+
+Los costos de un local (:class:`SupuestosCosto`) y los rangos de la sensibilidad
+(:class:`SupuestosSensibilidad`) son **supuestos**: órdenes de magnitud para Santa Cruz,
+no relevados, a confirmar con corredores inmobiliarios y con el negocio.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SEMILLA = 20261128
+CENTRO: tuple[float, float] = (-17.7833, -63.1821)  # plaza 24 de Septiembre (lat, lon)
+
+RUTA_VIAS = Path("data/scz_vias.json")
+DIR_SALIDAS = Path("outputs")
+DIR_FIGURAS = Path("docs/img")
+DIR_WEB = Path("outputs/web")
+
+# Flujo del generador aleatorio para el ruido del alquiler. Es un generador aparte,
+# derivado de la semilla, para no mover ninguna extracción de la demo publicada.
+FLUJO_ALQUILER = 1
+
+
+@dataclass(frozen=True)
+class SupuestosCosto:
+    """Costo de ocupación y margen de un local nuevo, en Bs al mes. **Supuestos a confirmar.**
+
+    Alquiler por hexágono, en Bs por m² al mes::
+
+        base x exp(por_ingreso x (ingreso del barrio - 1))
+             x (1 + centro x exp(-distancia al centro / escala_centro))
+             x (1 + troncal si el hexágono está sobre una troncal) x ruido
+
+    Con estos valores sale de unos Bs 33 a 137 por m² al mes (mediana Bs 56): el orden de
+    magnitud de un local comercial grande en Santa Cruz, más caro en el centro, en los
+    barrios de ingreso alto y sobre los anillos y radiales troncales.
+    """
+
+    alquiler_base_bs_m2: float = 38.0  # local lejos del centro, sin troncal, barrio de ingreso 1
+    alquiler_por_ingreso: float = 0.30  # en logaritmo, por punto del índice de ingreso (1 a 5)
+    alquiler_centro: float = 0.8  # +80 % en el centro, que se diluye con la distancia
+    alquiler_escala_centro_km: float = 3.0
+    alquiler_troncal: float = 0.20  # +20 % sobre una troncal (la misma regla que la visibilidad)
+    alquiler_ruido: float = 0.12  # desvío del logaritmo: lo que cada local tiene de particular
+    local_m2: float = 1000.0  # local tipo (salón de venta y depósito)
+    margen_bruto: float = 0.22  # (venta - costo de la mercadería) / venta
+    costo_fijo_bs_mes: float = 220_000.0  # personal y servicios del local
+
+    def __post_init__(self) -> None:
+        if not 0 < self.margen_bruto < 1:
+            raise ValueError("el margen bruto es una fracción de la venta, entre 0 y 1")
+        if self.local_m2 <= 0 or self.alquiler_base_bs_m2 <= 0:
+            raise ValueError("los m² del local y el alquiler base tienen que ser positivos")
+        if self.costo_fijo_bs_mes < 0 or self.alquiler_ruido < 0:
+            raise ValueError("el costo fijo y el ruido del alquiler no pueden ser negativos")
+
+
+@dataclass(frozen=True)
+class SupuestosSensibilidad:
+    """Cuánto se mueve cada supuesto en la sensibilidad (una cosa a la vez)."""
+
+    alquiler: float = 0.30  # alquiler de todos los hexágonos x (1 +- 30 %)
+    demanda: float = 0.20  # gasto en la categoría de toda la ciudad x (1 +- 20 %)
+    exponente: float = 0.25  # exponente de distancia de Huff x (1 +- 25 %): de 1,5 a 2,5
+    pasos: int = 5  # valores por supuesto, extremos y caso base incluidos (impar)
+    # Un quiebre fuera de este rango de multiplicadores se informa como "sin quiebre".
+    rango_quiebre: tuple[float, float] = (0.5, 2.0)
+
+    def __post_init__(self) -> None:
+        if self.pasos < 3 or self.pasos % 2 == 0:
+            raise ValueError("la sensibilidad necesita un número impar de pasos, al menos 3")
+        if not 0 < self.rango_quiebre[0] < 1 < self.rango_quiebre[1]:
+            raise ValueError("el rango de quiebre tiene que contener el multiplicador 1")
+
+
+@dataclass(frozen=True)
+class Parametros:
+    """Parámetros de un escenario. Los de prueba usan una ciudad más chica."""
+
+    semilla: int = SEMILLA
+    centro: tuple[float, float] = CENTRO
+    # Grilla
+    resolucion: int = 8
+    radio_km: float = 11.5
+    # Tiendas
+    n_propias: int = 24
+    n_competencia: int = 52
+    separacion_propias_km: float = 1.1
+    separacion_competencia_km: float = 0.6
+    sesgo_centro_propias_km: float = 5.0
+    sesgo_centro_competencia_km: float = 6.5
+    atraccion_competencia: tuple[float, float] = (0.75, 1.05)
+    # Modelo de Huff: atracción / (distancia + desfase)^exponente dentro del alcance
+    alcance_km: float = 3.0
+    desfase_km: float = 0.25
+    fuga: float = 0.12
+    exponente_distancia: float = 2.0
+    # Evaluación de sitios nuevos
+    radio_competidores_km: float = 1.0
+    separacion_ranking_km: float = 1.2
+    n_mejores: int = 10
+    umbral_afectada_bs: float = 500.0
+    n_afectadas: int = 3
+    # Decisión: costos, sitios que se comparan, línea base y sensibilidad
+    costos: SupuestosCosto = field(default_factory=SupuestosCosto)
+    n_comparar: int = 3
+    radio_poblacion_regla_km: float = 2.0  # la regla simple mira la población a 2 km
+    sensibilidad: SupuestosSensibilidad = field(default_factory=SupuestosSensibilidad)
+
+    def __post_init__(self) -> None:
+        if self.radio_km <= 0 or self.alcance_km <= 0:
+            raise ValueError("el radio y el alcance tienen que ser positivos")
+        if self.exponente_distancia <= 0:
+            raise ValueError("el exponente de distancia de Huff tiene que ser positivo")
+        if not 2 <= self.n_comparar <= self.n_mejores:
+            raise ValueError("se comparan al menos 2 sitios y no más que los del ranking")
+        if self.n_propias < 3:
+            raise ValueError("la validación dejando una tienda fuera necesita al menos 3 tiendas propias")
+        if self.fuga <= 0:
+            raise ValueError("la fuga tiene que ser positiva: es lo que se compra fuera de la red modelada")
+
+
+def escenario_chico(semilla: int = SEMILLA) -> Parametros:
+    """Una ciudad de 4 km de radio con 8 tiendas propias y 12 de la competencia (pruebas y CI)."""
+    return Parametros(semilla=semilla, radio_km=4.0, n_propias=8, n_competencia=12, n_mejores=4)

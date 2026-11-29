@@ -1,0 +1,137 @@
+"""Línea de comandos: ``python -m geomodelo {build,report,export-web}``.
+
+Cada subcomando corre el cálculo completo (unos segundos, determinista con la semilla)
+y escribe sus archivos, así ninguno depende de salidas viejas de otro.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+from geomodelo import __version__, config
+from geomodelo.config import Parametros, escenario_chico
+from geomodelo.decision import decidir
+from geomodelo.formato import bs, millones, pct
+from geomodelo.geo import zona
+from geomodelo.pipeline import Resultado, ejecutar
+from geomodelo.reporte import actualizar_readme, escribir_figuras, reporte_md
+from geomodelo.salidas import escribir_salidas
+from geomodelo.ventas import NOMBRE_MODELO
+from geomodelo.vias import Via, cargar_vias
+from geomodelo.web import claves_agregadas, comparar_con, exportar, leer_referencia, referencia_incluida
+
+
+def _argumentos() -> argparse.ArgumentParser:
+    comun = argparse.ArgumentParser(add_help=False)
+    comun.add_argument("--semilla", type=int, default=config.SEMILLA, help="semilla de la simulación (%(default)s)")
+    comun.add_argument("--vias", type=Path, default=config.RUTA_VIAS, help="red vial de OSM (%(default)s)")
+    comun.add_argument(
+        "--rapido",
+        action="store_true",
+        help="ciudad chica de 4 km de radio (pruebas); las cifras no son las del README",
+    )
+
+    parser = argparse.ArgumentParser(
+        prog="python -m geomodelo",
+        description="Geomodelo de expansión de Santa Cruz de la Sierra "
+        "(datos simulados sobre la red vial real de OpenStreetMap).",
+    )
+    parser.add_argument("--version", action="version", version=f"geomodelo {__version__}")
+    sub = parser.add_subparsers(dest="comando", required=True)
+
+    build = sub.add_parser("build", parents=[comun], help="calcula todo y escribe outputs/")
+    build.add_argument("--salidas", type=Path, default=config.DIR_SALIDAS, help="carpeta de salida (%(default)s)")
+
+    report = sub.add_parser("report", parents=[comun], help="figuras en docs/img/, outputs/reporte.md y el README")
+    report.add_argument("--figuras", type=Path, default=config.DIR_FIGURAS, help="carpeta de figuras (%(default)s)")
+    report.add_argument("--salidas", type=Path, default=config.DIR_SALIDAS, help="carpeta del reporte (%(default)s)")
+    report.add_argument("--readme", type=Path, default=Path("README.md"), help="README con los bloques de cifras")
+
+    web = sub.add_parser("export-web", parents=[comun], help="JSON para la página, con las mismas claves")
+    web.add_argument("--destino", type=Path, default=config.DIR_WEB, help="carpeta de salida (%(default)s)")
+    web.add_argument(
+        "--referencia",
+        type=Path,
+        help="carpeta con los geomodelo.json y vias.json publicados para comparar claves "
+        "(por defecto, la muestra incluida en el paquete)",
+    )
+    web.add_argument("--solo-huff", action="store_true", help="sin el modelo de ventas: idéntico a la demo publicada")
+    return parser
+
+
+def _correr(args: argparse.Namespace, corregir: bool = True) -> tuple[Resultado, list[Via]]:
+    params = escenario_chico(args.semilla) if args.rapido else Parametros(semilla=args.semilla)
+    vias = cargar_vias(args.vias)
+    inicio = time.perf_counter()
+    res = ejecutar(params, vias, corregir=corregir)
+    v = res.validacion
+    print(
+        f"Geomodelo (semilla {params.semilla}{', escenario rápido' if args.rapido else ''}): "
+        f"{len(res.grilla)} hexágonos, {len(res.tiendas.propias)} tiendas propias, "
+        f"{len(res.tiendas.competencia)} de la competencia ({time.perf_counter() - inicio:.1f} s)."
+    )
+    print(
+        "  Validación dejando una tienda fuera, MAPE: "
+        + ", ".join(f"{NOMBRE_MODELO[m]} {pct(x.mape)}" for m, x in v.metricas.items())
+        + f". Elegido: {NOMBRE_MODELO[v.elegido]}."
+    )
+    primero, g = res.mejores_margen[0], res.grilla
+    print(
+        f"  Mejor sitio por margen de contribución: {bs(float(res.margen[primero]))} al mes "
+        f"(venta neta {millones(float(res.evaluacion.neta[primero]), 2)}; "
+        f"{zona(float(g.lat[primero]), float(g.lon[primero]), params.centro).lower()})."
+    )
+    return res, vias
+
+
+def build(args: argparse.Namespace) -> int:
+    res, _ = _correr(args)
+    for ruta in escribir_salidas(res, args.salidas, decidir(res)):
+        print(f"  {ruta}")
+    return 0
+
+
+def report(args: argparse.Namespace) -> int:
+    res, vias = _correr(args)
+    dec = decidir(res)
+    figuras = escribir_figuras(res, vias, args.figuras, dec)
+    args.salidas.mkdir(parents=True, exist_ok=True)
+    ruta_md = args.salidas / "reporte.md"
+    raiz = Path("..") / args.figuras if not args.figuras.is_absolute() else args.figuras
+    ruta_md.write_text(reporte_md(res, dec, figuras, raiz.as_posix()) + "\n", encoding="utf-8")
+    for ruta in [*figuras, ruta_md]:
+        print(f"  {ruta}")
+    if args.rapido:
+        print("  README sin tocar: el escenario rápido no da las cifras del README.")
+    elif actualizar_readme(args.readme, res, dec):
+        print(f"  {args.readme} (bloques de cifras)")
+    return 0
+
+
+def export_web(args: argparse.Namespace) -> int:
+    res, vias = _correr(args, corregir=not args.solo_huff)
+    contenido = exportar(res, vias, args.destino)
+    referencia = leer_referencia(args.referencia) if args.referencia else referencia_incluida()
+    origen = args.referencia or "la muestra incluida en el paquete"
+    for nombre in contenido:
+        print(f"  {args.destino / nombre}")
+    problemas = comparar_con(contenido, referencia)
+    if problemas:
+        print(f"Las claves no coinciden con {origen}:", file=sys.stderr)
+        for problema in problemas:
+            print(f"  - {problema}", file=sys.stderr)
+        return 1
+    agregadas = claves_agregadas(contenido)
+    extra = f"; agrega {', '.join(agregadas)}" if agregadas else ""
+    print(f"  Mismas claves y tipos que {origen}{extra}.")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _argumentos().parse_args(argv)
+    comandos = {"build": build, "report": report, "export-web": export_web}
+    return comandos[args.comando](args)
