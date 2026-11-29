@@ -1,0 +1,70 @@
+# Datos
+
+## `scz_vias.json`: red vial de Santa Cruz de la Sierra (dato real)
+
+**Fuente:** [OpenStreetMap](https://www.openstreetmap.org/), © colaboradores de OpenStreetMap.
+**Licencia:** [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Detalle de la atribución en <https://www.openstreetmap.org/copyright>.
+
+Es un extracto reducido: avenidas y calles principales, con clase, nombre y geometría.
+
+| Clase (`highway` de OSM, sin `_link`) | Vías | Km |
+|---|---:|---:|
+| `trunk` (troncal) | 466 | 100,3 |
+| `primary` (primaria) | 618 | 105,6 |
+| `secondary` (secundaria) | 1.511 | 378,4 |
+| `tertiary` (terciaria) | 1.340 | 392,8 |
+| **Total** | **3.935** | **977,1** |
+
+28.476 vértices; 3.345 vías tienen nombre. Coordenadas en grados WGS84 redondeadas a 5 decimales
+(alrededor de 1 m).
+
+**Formato:** una lista de objetos `{"clase": "trunk", "nombre": "Cuarto Anillo", "puntos": [[lon, lat], ...]}`.
+Las vías `*_link` (ramales) van con la clase de la vía a la que pertenecen.
+
+**Cómo se obtuvo.** Se bajó de la API de Overpass con `out geom` y se redujo a esos tres campos. La
+consulta exacta y la fecha de descarga no quedaron registradas (se bajó en 2026 para la demo de la
+página). Por los datos, la caja que cubren es:
+
+| Borde | Valor |
+|---|---|
+| Oeste | −63,30502 |
+| Sur | −17,88432 |
+| Este | −63,07915 |
+| Norte | −17,67791 |
+
+Una consulta equivalente (Overpass QL), en dos partes como la original:
+
+```
+[out:json][timeout:180];
+way["highway"~"^(trunk|primary|secondary)(_link)?$"](-17.885,-63.306,-17.677,-63.079);
+out geom;
+```
+
+```
+[out:json][timeout:180];
+way["highway"~"^tertiary(_link)?$"](-17.885,-63.306,-17.677,-63.079);
+out geom;
+```
+
+Con `out geom` Overpass devuelve las vías enteras aunque salgan de la caja, así que una descarga
+nueva puede traer algunas vías de más o de menos y valores algo distintos: OSM se actualiza todo el
+tiempo.
+
+**Huella del archivo usado (SHA-256):**
+`5b663edfca26b581f3b9663cbba4c0b01660a9ef34d1455e9317efad73c7b9fb`
+
+### Qué implica la ODbL para este repo
+
+- Las figuras (`docs/img/`) y la demo son *obras producidas* con datos de OSM: llevan la
+  atribución «© colaboradores de OpenStreetMap».
+- `scz_vias.json`, `outputs/web/vias.json` y los atributos viales de `outputs/hexagonos.geojson`
+  (`indice_vial`, `vias_km_*`) son bases de datos derivadas de OSM: se distribuyen bajo la ODbL.
+- El código del repo es MIT (ver `LICENSE`); la licencia MIT no cubre estos datos.
+
+## Lo que no está en esta carpeta
+
+Población, ingreso, gasto, tiendas, competencia, ventas y alquiler **no son datos**: los simulan
+`src/geomodelo/simulacion.py` y `src/geomodelo/costos.py` con semilla fija cada vez que se corre el
+modelo. El local tipo, el margen bruto y el costo fijo son supuestos con nombre en
+`src/geomodelo/config.py`. No hay datos de ningún cliente ni de ninguna empresa real.
