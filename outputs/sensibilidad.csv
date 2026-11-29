@@ -1,16 +1,16 @@
 factor,supuesto,multiplicador,valor,ganador_h3,ganador_zona,margen_ganador_bs,cambia_el_ganador,margen_sitio_1_bs,margen_sitio_2_bs,margen_sitio_3_bs,ventaja_sitio_1_sobre_2_bs
-alquiler,Alquiler de todos los locales,0.7,0.7,888b221b31fffff,"Noreste, a 8,6 km del centro",1048692,no,1048692,962113,938530,86579
-alquiler,Alquiler de todos los locales,0.85,0.85,888b221b31fffff,"Noreste, a 8,6 km del centro",1039931,no,1039931,955268,927832,84663
-alquiler,Alquiler de todos los locales,1.0,1.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1031169,no,1031169,948423,917134,82746
-alquiler,Alquiler de todos los locales,1.15,1.15,888b221b31fffff,"Noreste, a 8,6 km del centro",1022407,no,1022407,941578,906436,80829
-alquiler,Alquiler de todos los locales,1.3,1.3,888b221b31fffff,"Noreste, a 8,6 km del centro",1013646,no,1013646,934733,895738,78912
-demanda,Gasto en la categoría (toda la ciudad),0.8,0.8,888b221b31fffff,"Noreste, a 8,6 km del centro",769253,no,769253,705612,675443,63641
-demanda,Gasto en la categoría (toda la ciudad),0.9,0.9,888b221b31fffff,"Noreste, a 8,6 km del centro",900211,no,900211,827018,796289,73193
-demanda,Gasto en la categoría (toda la ciudad),1.0,1.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1031169,no,1031169,948423,917134,82746
-demanda,Gasto en la categoría (toda la ciudad),1.1,1.1,888b221b31fffff,"Noreste, a 8,6 km del centro",1162127,no,1162127,1069829,1037979,92298
-demanda,Gasto en la categoría (toda la ciudad),1.2,1.2,888b221b31fffff,"Noreste, a 8,6 km del centro",1293085,no,1293085,1191234,1158825,101851
-exponente,Exponente de distancia de Huff,0.75,1.5,888b221b31fffff,"Noreste, a 8,6 km del centro",1052766,no,1052766,1000553,969501,52213
-exponente,Exponente de distancia de Huff,0.875,1.75,888b221b31fffff,"Noreste, a 8,6 km del centro",1043077,no,1043077,976515,945767,66562
-exponente,Exponente de distancia de Huff,1.0,2.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1031169,no,1031169,948423,917134,82746
-exponente,Exponente de distancia de Huff,1.125,2.25,888b221b31fffff,"Noreste, a 8,6 km del centro",1016414,no,1016414,916832,883735,99582
-exponente,Exponente de distancia de Huff,1.25,2.5,888b221b31fffff,"Noreste, a 8,6 km del centro",998263,no,998263,882382,845970,115881
+alquiler,Alquiler de todos los locales,0.7,0.7,888b221b31fffff,"Noreste, a 8,6 km del centro",1051938,no,1051938,964105,936201,87833
+alquiler,Alquiler de todos los locales,0.85,0.85,888b221b31fffff,"Noreste, a 8,6 km del centro",1043176,no,1043176,957260,925503,85916
+alquiler,Alquiler de todos los locales,1.0,1.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1034414,no,1034414,950415,914805,83999
+alquiler,Alquiler de todos los locales,1.15,1.15,888b221b31fffff,"Noreste, a 8,6 km del centro",1025653,no,1025653,943570,904107,82082
+alquiler,Alquiler de todos los locales,1.3,1.3,888b221b31fffff,"Noreste, a 8,6 km del centro",1016891,no,1016891,936725,893409,80166
+demanda,Gasto en la categoría (toda la ciudad),0.8,0.8,888b221b31fffff,"Noreste, a 8,6 km del centro",771849,no,771849,707206,673580,64644
+demanda,Gasto en la categoría (toda la ciudad),0.9,0.9,888b221b31fffff,"Noreste, a 8,6 km del centro",903132,no,903132,828810,794192,74321
+demanda,Gasto en la categoría (toda la ciudad),1.0,1.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1034414,no,1034414,950415,914805,83999
+demanda,Gasto en la categoría (toda la ciudad),1.1,1.1,888b221b31fffff,"Noreste, a 8,6 km del centro",1165697,no,1165697,1072020,1035417,93677
+demanda,Gasto en la categoría (toda la ciudad),1.2,1.2,888b221b31fffff,"Noreste, a 8,6 km del centro",1296980,no,1296980,1193625,1156030,103355
+exponente,Exponente de distancia de Huff,0.75,1.5,888b221b31fffff,"Noreste, a 8,6 km del centro",1056161,no,1056161,1002656,967018,53505
+exponente,Exponente de distancia de Huff,0.875,1.75,888b221b31fffff,"Noreste, a 8,6 km del centro",1046403,no,1046403,978565,943357,67838
+exponente,Exponente de distancia de Huff,1.0,2.0,888b221b31fffff,"Noreste, a 8,6 km del centro",1034414,no,1034414,950415,914805,83999
+exponente,Exponente de distancia de Huff,1.125,2.25,888b221b31fffff,"Noreste, a 8,6 km del centro",1019569,no,1019569,918761,881494,100808
+exponente,Exponente de distancia de Huff,1.25,2.5,888b221b31fffff,"Noreste, a 8,6 km del centro",1001319,no,1001319,884245,843822,117074
