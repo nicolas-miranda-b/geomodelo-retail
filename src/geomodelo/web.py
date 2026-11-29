@@ -9,7 +9,7 @@ indiquen con ``--referencia``.
 Diferencia con la demo publicada: ``propias[].venta`` y ``resumen.venta_red`` son la
 venta observada (simulada) y la venta de un local nuevo lleva la corrección del modelo
 de ventas. Además se **agregan** (sin tocar las de antes) las claves ``comparacion``,
-``sensibilidad`` y ``linea_base``, y ``alquiler`` y ``margen`` en cada hexágono; su forma
+``sensibilidad``, ``linea_base`` y ``validacion``, y ``alquiler`` y ``margen`` en cada hexágono; su forma
 está en el README. Con ``--solo-huff`` se exporta la versión de solo gravedad, sin claves
 nuevas, idéntica byte a byte a la publicada. ``mejores`` sigue siendo el ranking por venta
 neta, como en la demo; el ranking por margen está en ``comparacion.ranking``.
@@ -28,13 +28,21 @@ from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
 from geomodelo.salidas import UNIDAD_UMBRAL, contra, umbral_redondeado
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR
+from geomodelo.ventas import MODELOS, NOMBRE_MODELO
 from geomodelo.vias import Via, vias_para_dibujar
 
 ARCHIVOS = ("geomodelo.json", "vias.json")
 # Claves que se agregan a las de la demo publicada (solo con el modelo de ventas). La
 # comparación de estructura no las cuenta como sobrantes; las de antes no pueden faltar.
 CLAVES_NUEVAS = frozenset(
-    {"$.comparacion", "$.sensibilidad", "$.linea_base", "$.hexagonos[].alquiler", "$.hexagonos[].margen"}
+    {
+        "$.comparacion",
+        "$.sensibilidad",
+        "$.linea_base",
+        "$.validacion",
+        "$.hexagonos[].alquiler",
+        "$.hexagonos[].margen",
+    }
 )
 
 
@@ -63,7 +71,7 @@ def sitio_web(f: Ficha) -> dict[str, Any]:
 
 
 def claves_decision(res: Resultado, dec: Decision) -> dict[str, Any]:
-    """Las tres claves nuevas de nivel superior: ``comparacion``, ``sensibilidad`` y ``linea_base``."""
+    """Las claves nuevas de nivel superior: ``comparacion``, ``sensibilidad``, ``linea_base`` y ``validacion``."""
     g, c, s = res.grilla, res.costos, res.params.sensibilidad
     sens, base = dec.sensibilidad, dec.linea_base
     comparacion = {
@@ -121,7 +129,27 @@ def claves_decision(res: Resultado, dec: Decision) -> dict[str, Any]:
             "puesto": base.puesto_regla,
             "libres": base.libres,
         }
-    return {"comparacion": comparacion, "sensibilidad": sensibilidad, "linea_base": linea_base}
+    v = res.validacion
+    validacion = {
+        "metodo": "dejando una tienda fuera",
+        "tiendas": len(v.observada),
+        "modelos": [
+            {
+                "id": m,
+                "nombre": NOMBRE_MODELO[m],
+                "mape": round(v.metricas[m].mape, 4),
+                "sesgo": round(v.metricas[m].sesgo, 4),
+            }
+            for m in MODELOS
+        ],
+        "elegido": v.elegido,
+    }
+    return {
+        "comparacion": comparacion,
+        "sensibilidad": sensibilidad,
+        "linea_base": linea_base,
+        "validacion": validacion,
+    }
 
 
 def geomodelo_json(res: Resultado, dec: Decision | None = None) -> dict[str, Any]:

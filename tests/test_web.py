@@ -18,7 +18,7 @@ from geomodelo.web import (
 
 CLAVES = {"centro", "resolucion", "hexagonos", "propias", "competencia", "mejores", "resumen"}
 CLAVES_HEXAGONO = {"h", "pob", "ing", "dem", "comp", "venta", "canibal", "neta", "afecta"}
-NUEVAS = {"comparacion", "sensibilidad", "linea_base"}
+NUEVAS = {"comparacion", "sensibilidad", "linea_base", "validacion"}
 NUEVAS_HEXAGONO = {"alquiler", "margen"}
 CLAVES_SITIO = {
     "h", "lon", "lat", "zona", "puesto", "puesto_neta", "puesto_libres", "venta", "canibal", "neta",
@@ -80,6 +80,12 @@ def test_forma_de_las_claves_nuevas(resultado_chico: Resultado) -> None:
     assert set(base["regla_sitio"]) == set(base["modelo_sitio"]) == CLAVES_SITIO
     margenes = {h["h"]: h["margen"] for h in datos["hexagonos"]}
     assert margenes[comparacion["ranking"][0]] == comparacion["sitios"][0]["margen"]
+    validacion = datos["validacion"]
+    assert set(validacion) == {"metodo", "tiendas", "modelos", "elegido"}
+    assert [m["id"] for m in validacion["modelos"]] == ["huff", "ridge", "gbm"]
+    assert all(set(m) == {"id", "nombre", "mape", "sesgo"} for m in validacion["modelos"])
+    elegido = min(validacion["modelos"], key=lambda m: m["mape"])
+    assert validacion["elegido"] == res.validacion.elegido == elegido["id"]
 
 
 def test_claves_nuevas_no_tapan_las_que_faltan(resultado_chico: Resultado) -> None:

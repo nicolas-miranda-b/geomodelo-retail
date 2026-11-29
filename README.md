@@ -417,10 +417,17 @@ linea_base: null | {
   perdida: entero,              # Bs/mes que se dejan de ganar con la regla
   puesto: entero, libres: entero   # puesto del sitio de la regla entre los libres
 }
+
+validacion: {
+  metodo: texto, tiendas: entero,
+  modelos: [{ id: "huff" | "ridge" | "gbm", nombre: texto,
+              mape: número (fracción), sesgo: número (fracción) }],
+  elegido: texto                # id del modelo que corrige la venta de cada local nuevo
+}
 ```
 
 Al terminar, `export-web` compara la estructura con la muestra publicada: falla si falta una clave de
-antes y acepta solo estas cinco claves nuevas.
+antes y acepta solo estas seis claves nuevas.
 
 ## Estructura
 
