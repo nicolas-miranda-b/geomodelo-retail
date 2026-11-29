@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "geomodelo"
+version = "1.0.0"
+description = "Geomodelo de expansión para Santa Cruz de la Sierra: Huff vectorizado, modelo de ventas validado dejando una tienda fuera, margen de contribución con costo de ocupación, línea base, sensibilidad y quiebres. Datos de población, ventas y alquiler simulados."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nicolás Miranda Bastos" }]
+keywords = ["geomarketing", "huff", "h3", "site-selection", "santa-cruz", "bolivia"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Natural Language :: Spanish",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+dependencies = [
+    "h3==4.5.1",
+    "numpy==2.5.5",
+    "scikit-learn==1.9.1",
+    "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+]
+
+[project.scripts]
+geomodelo = "geomodelo.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/nicolas-miranda-b/proyecto-1"
+Repository = "https://github.com/nicolas-miranda-b/proyecto-1"
+"Demo interactiva" = "https://nicolas-miranda-b.github.io/proyectos/geomodelo/"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geomodelo"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "NPY", "RUF"]
+# Textos en español: «×», «−», «²» y comillas tipográficas son a propósito.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+# Ni h3 ni scikit-learn traen anotaciones de tipos (py.typed).
+module = ["h3", "h3.*", "sklearn", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
