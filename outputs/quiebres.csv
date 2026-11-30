@@ -1,11 +1,11 @@
 factor,dato,contra,rival_h3,rival_zona,multiplicador,sentido,umbral,unidad_umbral,dentro_del_rango
-alquiler,Alquiler de todos los locales,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",7.5736,sube,442,Bs por m² al mes del sitio 1,no
+alquiler,Alquiler de todos los locales,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",7.6148,sube,445,Bs por m² al mes del sitio 1,no
 alquiler,Alquiler de todos los locales,sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",,,,Bs por m² al mes del sitio 1,no
-alquiler,Alquiler de todos los locales,cualquier hexágono libre,888b22c401fffff,"Sur, a 9,8 km del centro",7.5736,sube,442,Bs por m² al mes del sitio 1,no
-demanda,Gasto en la categoría (toda la ciudad),sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",0.132,baja,0.132,multiplicador del gasto,no
+alquiler,Alquiler de todos los locales,cualquier hexágono libre,888b22c401fffff,"Sur, a 9,8 km del centro",7.6148,sube,445,Bs por m² al mes del sitio 1,no
+demanda,Gasto en la categoría (toda la ciudad),sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",0.1313,baja,0.1313,multiplicador del gasto,no
 demanda,Gasto en la categoría (toda la ciudad),sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",,,,multiplicador del gasto,no
-demanda,Gasto en la categoría (toda la ciudad),cualquier hexágono libre,888b22c401fffff,"Sur, a 9,8 km del centro",0.132,baja,0.132,multiplicador del gasto,no
-alquiler_sitio,Alquiler del sitio 1,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",2.4381,sube,142,Bs por m² al mes del sitio 1,no
-alquiler_sitio,Alquiler del sitio 1,sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",3.0477,sube,178,Bs por m² al mes del sitio 1,no
-venta_sitio,Venta nueva del sitio 1,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",0.9467,baja,6786446,Bs al mes de venta nueva del sitio 1,sí
-venta_sitio,Venta nueva del sitio 1,sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",0.9242,baja,6624580,Bs al mes de venta nueva del sitio 1,sí
+demanda,Gasto en la categoría (toda la ciudad),cualquier hexágono libre,888b22c401fffff,"Sur, a 9,8 km del centro",0.1313,baja,0.1313,multiplicador del gasto,no
+alquiler_sitio,Alquiler del sitio 1,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",2.4471,sube,143,Bs por m² al mes del sitio 1,no
+alquiler_sitio,Alquiler del sitio 1,sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",3.0387,sube,177,Bs por m² al mes del sitio 1,no
+venta_sitio,Venta nueva del sitio 1,sitio 2,888b22c401fffff,"Sur, a 9,8 km del centro",0.9464,baja,6782882,Bs al mes de venta nueva del sitio 1,sí
+venta_sitio,Venta nueva del sitio 1,sitio 3,888b22186dfffff,"Noreste, a 7,9 km del centro",0.9245,baja,6625796,Bs al mes de venta nueva del sitio 1,sí
