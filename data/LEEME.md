@@ -81,6 +81,14 @@ dato; nunca se reconstruyen).
 
 Para actualizarla: correr `make extraer` y `make reproducir` en el censo-h3-bolivia y copiar esas cinco columnas.
 
+**Lo que la tabla no ubica.** La tabla suma 2.060.163 personas; el geoportal da 2.062.326 para los seis
+municipios (`data/totales_municipio.json` del censo-h3-bolivia; aquí, `POBLACION_OFICIAL` en
+`src/geomodelo/censo.py`). Las 2.163 de diferencia viven en los 237 hexágonos `sin_dato`. Es el único
+dato de esos hexágonos que usa el modelo, y solo para acotar cuánto pueden pesar: por hexágono no se sabe
+y no se reconstruye. Un hexágono de la grilla que no está en la tabla no tiene manzanos del censo
+(`sin_manzanos` en las salidas): ahí el cero es el dato. Si se actualiza la tabla, actualizar también
+`POBLACION_OFICIAL`.
+
 ## Lo que no está en esta carpeta
 
 Ingreso en Bs, gasto, tiendas, competencia, ventas y alquiler **no son datos**: los simulan o los
