@@ -1,6 +1,8 @@
 """Archivos que escribe ``python -m geomodelo build`` en ``outputs/``.
 
-* ``hexagonos.geojson``: un polígono por hexágono con todos sus atributos y resultados;
+* ``hexagonos.geojson``: un polígono por hexágono con todos sus atributos y resultados; con la
+  población del censo, también ``cobertura_censo`` (``hexagono``, ``grupo_r7``, ``sin_dato`` o
+  ``sin_manzanos``);
 * ``mejores_sitios.csv``: los 10 mejores sitios libres por margen de contribución;
 * ``validacion.csv``: venta observada y predicha (dejando la tienda fuera) por tienda y modelo;
 * ``tiendas.csv``: tiendas propias y de la competencia, con atributos y efectos simulados;
@@ -8,7 +10,8 @@
 * ``linea_base.csv``: el sitio de la regla simple y el del modelo;
 * ``sensibilidad.csv``: el ganador con cada valor de cada supuesto;
 * ``quiebres.csv``: con qué multiplicador otro sitio supera al primero;
-* ``decision.json``: supuestos, comparación, sensibilidad, quiebres y línea base, con las frases;
+* ``decision.json``: supuestos, comparación, sensibilidad, quiebres, línea base y cobertura del
+  censo (con la cota de lo que el INE no publica), con las frases;
 * ``resumen.json``: parámetros, cifras de la ciudad, de la red y de la validación.
 
 Los montos son Bs al mes en la categoría; el alquiler, Bs por m² al mes. **Todo menos la
@@ -24,8 +27,11 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from geomodelo import __version__
+from geomodelo.censo import ESTADOS, NOMBRE_ESTADO, SIN_DATO
+from geomodelo.cobertura import RADIO_CERCA_KM, Cobertura
 from geomodelo.comparacion import Ficha
 from geomodelo.decision import Decision, decidir
 from geomodelo.formato import bs
@@ -99,6 +105,7 @@ def hexagonos_geojson(res: Resultado) -> dict[str, Any]:
     rivales_en_celda = np.bincount(res.tiendas.competencia, minlength=len(g))
     puesto, puesto_neta = puestos(res.mejores_margen), puestos(res.mejores)
     c, margen = res.costos, res.margen
+    censo = res.censo
     features = []
     for k, celda in enumerate(g.celdas):
         props: dict[str, Any] = {
@@ -109,6 +116,7 @@ def hexagonos_geojson(res: Resultado) -> dict[str, Any]:
             "indice_vial": round(float(g.peso_vial[k]), 1),
             **{f"vias_km_{NOMBRE_CLASE[c]}": round(float(g.vias_km[c][k]), 3) for c in CLASES},
             "poblacion": int(p.poblacion[k]),
+            **({"cobertura_censo": censo.estado(celda)} if censo is not None else {}),
             "ingreso": round(float(p.ingreso[k]), 3),
             "gasto_pc_bs": round(float(p.gasto_pc[k]), 2),
             "demanda_bs": round(float(p.demanda[k])),
@@ -260,6 +268,7 @@ def resumen(res: Resultado) -> dict[str, Any]:
             "area_hexagono_km2": round(g.area_km2, 4),
             "poblacion": int(p.poblacion.sum()),
             "demanda_bs_mes": round(demanda_total),
+            **({"cobertura_censo": conteo_cobertura(res)} if res.censo is not None else {}),
         },
         "red_propia": {
             "tiendas": len(res.tiendas.propias),
@@ -404,6 +413,75 @@ def filas_quiebres(res: Resultado, dec: Decision) -> list[dict[str, Any]]:
     return filas
 
 
+def conteo_cobertura(res: Resultado) -> dict[str, int]:
+    """Hexágonos de la grilla en cada estado del censo (vacío con la población simulada)."""
+    if res.censo is None:
+        return {}
+    estados = [res.censo.estado(celda) for celda in res.grilla.celdas]
+    return {estado: estados.count(estado) for estado in ESTADOS}
+
+
+def cambio_margen(res: Resultado, margen: NDArray[np.float64]) -> float:
+    """Cambio relativo del margen del sitio 1 en otro escenario (fracción)."""
+    sitio = res.mejores_margen[0]
+    return float(margen[sitio] / res.margen[sitio] - 1)
+
+
+def mismos_sitios(res: Resultado, mejores: tuple[int, ...]) -> bool:
+    """Los sitios comparados (los primeros del ranking) son los mismos y en el mismo orden."""
+    n = res.params.n_comparar
+    return list(mejores[:n]) == res.mejores_margen[:n]
+
+
+def cobertura_json(res: Resultado, cob: Cobertura | None) -> dict[str, Any] | None:
+    """Cobertura del censo en la grilla y la cota de lo que el INE no publica (None sin censo)."""
+    if cob is None:
+        return None
+    g, sitio = res.grilla, res.mejores_margen[0]
+    cota = cob.cota
+    medidas = (
+        {}
+        if cota is None
+        else {"modelo_fijo": (cota.margen, cota.mejores), "todo_rehecho": (cota.margen_rehecho, cota.mejores_rehecho)}
+    )
+    return {
+        "estados": {
+            e: {"nombre": NOMBRE_ESTADO[e], "hexagonos": cob.conteo[e], "poblacion_en_el_modelo": cob.poblacion[e]}
+            for e in ESTADOS
+        },
+        "area_metropolitana": {
+            "personas_sin_ubicar": cob.sin_ubicar,
+            "hexagonos_sin_dato": cob.celdas_sin_dato_area,
+        },
+        "hexagonos_libres": len(cob.libres),
+        "libres_sin_dato": sum(1 for k in cob.libres if cob.estados[k] == SIN_DATO),
+        "libres_con_uno_sin_dato_cerca": cob.libres_cerca,
+        "radio_cerca_km": RADIO_CERCA_KM,
+        "distancia_minima_del_ranking_km": None
+        if cob.distancia_mejores_km is None
+        else round(cob.distancia_mejores_km, 2),
+        "mejor_puesto_sin_dato": cob.mejor_sin_dato(),
+        "cota": None
+        if cota is None
+        else {
+            "criterio": "el total sin ubicar del área, entero, en cada hexágono sin dato de la grilla",
+            "personas_por_hexagono": cota.por_celda,
+            "personas": cota.poblacion,
+            "demanda_bs_mes": round(cota.demanda),
+            **{
+                nombre: {
+                    "ranking_margen": [g.celdas[k] for k in mejores],
+                    "mismos_sitios_comparados": mismos_sitios(res, mejores),
+                    "margen_sitio_1_bs": round(float(margen[sitio])),
+                    "cambio_margen_sitio_1": round(cambio_margen(res, margen), 4),
+                    "mejor_puesto_sin_dato": cob.mejor_sin_dato(margen),
+                }
+                for nombre, (margen, mejores) in medidas.items()
+            },
+        },
+    }
+
+
 def _sin_vacios(fila: dict[str, Any]) -> dict[str, Any]:
     """Para el JSON: las celdas vacías de los CSV pasan a null."""
     return {k: (None if v == "" else v) for k, v in fila.items()}
@@ -445,6 +523,7 @@ def decision_json(res: Resultado, dec: Decision) -> dict[str, Any]:
             "puesto_regla_entre_libres": base.puesto_regla,
             "hexagonos_libres": base.libres,
         },
+        "cobertura_censo": cobertura_json(res, dec.cobertura),
     }
 
 
