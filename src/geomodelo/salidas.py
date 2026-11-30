@@ -43,7 +43,7 @@ AVISO_SIMULADA = (
 )
 AVISO_CENSO = (
     "Red vial real (© colaboradores de OpenStreetMap, ODbL). Población e índice de ingreso del Censo 2024 "
-    "(INE; elaboración propia por hexágono, proyecto-6). Tiendas y ventas simuladas con semilla fija: no son "
+    "(INE; elaboración propia por hexágono, censo-h3-bolivia). Tiendas y ventas simuladas con semilla fija: no son "
     "datos de ningún cliente."
 )
 

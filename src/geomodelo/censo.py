@@ -1,6 +1,6 @@
-"""Población e ingreso reales: el Censo 2024 del INE por hexágono H3, del proyecto-6.
+"""Población e ingreso reales: el Censo 2024 del INE por hexágono H3, del censo-h3-bolivia.
 
-`data/censo_h3r8.csv` sale de https://github.com/nicolas-miranda-b/proyecto-6 (fichas resumen del
+`data/censo_h3r8.csv` sale de https://github.com/nicolas-miranda-b/censo-h3-bolivia (fichas resumen del
 geoportal del INE agregadas por hexágono de resolución 8, sin romper el secreto estadístico). Trae,
 por hexágono, la población y el índice de nivel socioeconómico (NSE) de cinco indicadores del censo.
 

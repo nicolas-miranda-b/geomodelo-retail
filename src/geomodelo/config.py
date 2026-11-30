@@ -17,7 +17,7 @@ SEMILLA = 20261128
 CENTRO: tuple[float, float] = (-17.7833, -63.1821)  # plaza 24 de Septiembre (lat, lon)
 
 RUTA_VIAS = Path("data/scz_vias.json")
-RUTA_CENSO = Path("data/censo_h3r8.csv")  # Censo 2024 del INE por hexágono, del proyecto-6
+RUTA_CENSO = Path("data/censo_h3r8.csv")  # Censo 2024 del INE por hexágono, del censo-h3-bolivia
 FUENTES_POBLACION = ("censo", "simulada")
 DIR_SALIDAS = Path("outputs")
 DIR_FIGURAS = Path("docs/img")
@@ -86,7 +86,7 @@ class Parametros:
 
     semilla: int = SEMILLA
     centro: tuple[float, float] = CENTRO
-    # Población e ingreso: "censo" (INE 2024, proyecto-6) o "simulada" (la ciudad de la primera demo)
+    # Población e ingreso: "censo" (INE 2024, censo-h3-bolivia) o "simulada" (la ciudad de la primera demo)
     poblacion: str = "censo"
     # Grilla
     resolucion: int = 8

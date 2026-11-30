@@ -1,6 +1,6 @@
 # Reporte del geomodelo de expansión
 
-> Red vial real (© colaboradores de OpenStreetMap, ODbL). Población e índice de ingreso del Censo 2024 (INE; elaboración propia por hexágono, proyecto-6). Tiendas y ventas simuladas con semilla fija: no son datos de ningún cliente. Alquiler simulado; local tipo, margen bruto y costo fijo son supuestos a confirmar con corredores y con el negocio.
+> Red vial real (© colaboradores de OpenStreetMap, ODbL). Población e índice de ingreso del Censo 2024 (INE; elaboración propia por hexágono, censo-h3-bolivia). Tiendas y ventas simuladas con semilla fija: no son datos de ningún cliente. Alquiler simulado; local tipo, margen bruto y costo fijo son supuestos a confirmar con corredores y con el negocio.
 
 Generado por `python -m geomodelo report`. Se regenera igual con `make reproducir`.
 
@@ -51,7 +51,7 @@ Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya ma
 |---|---|---|
 | Red vial: avenidas y calles principales | 3.935 vías, 977 km | **Real.** OpenStreetMap, ODbL |
 | Hexágonos H3 de resolución 8 (0,72 km² cada uno) | 544 | **Real**, calculado de la red vial |
-| Habitantes en la grilla | 1.419.203 en 459 hexágonos (de 2.060.163 en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)) |
+| Habitantes en la grilla | 1.419.203 en 459 hexágonos (de 2.060.163 en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono ([censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia)) |
 | Índice de ingreso del barrio (1 a 5) | percentil de población del nivel socioeconómico del censo | **Real**, relativo (no es un ingreso en Bs) |
 | Gasto mensual en la categoría | Bs 198,7 millones (Bs 72 a 208 por persona según el índice) | **Supuesto** sobre población real |
 | Tiendas propias y de la competencia | 24 y 52 | **Simulado** |

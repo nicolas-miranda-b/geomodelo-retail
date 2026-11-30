@@ -35,8 +35,8 @@ dev = [
 geomodelo = "geomodelo.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/nicolas-miranda-b/proyecto-1"
-Repository = "https://github.com/nicolas-miranda-b/proyecto-1"
+Homepage = "https://github.com/nicolas-miranda-b/geomodelo-retail"
+Repository = "https://github.com/nicolas-miranda-b/geomodelo-retail"
 "Demo interactiva" = "https://nicolas-miranda-b.github.io/proyectos/geomodelo/"
 
 [tool.hatch.build.targets.wheel]

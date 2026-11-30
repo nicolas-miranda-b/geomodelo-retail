@@ -34,7 +34,7 @@ def _argumentos() -> argparse.ArgumentParser:
         "--poblacion",
         choices=config.FUENTES_POBLACION,
         default="censo",
-        help="población e ingreso: Censo 2024 del INE (proyecto-6) o la ciudad simulada (%(default)s)",
+        help="población e ingreso: Censo 2024 del INE (censo-h3-bolivia) o la ciudad simulada (%(default)s)",
     )
     comun.add_argument("--censo", type=Path, default=config.RUTA_CENSO, help="censo por hexágono (%(default)s)")
     comun.add_argument(

@@ -35,7 +35,7 @@ V_c = \sum_{\text{vértices en } c} w_{\text{clase}}
 ## 2. Población, ingreso y demanda (Censo 2024; `censo.py`)
 
 Por defecto la población y el índice de ingreso son reales: `data/censo_h3r8.csv`, la tabla por
-hexágono H3 de resolución 8 del [proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6) (fichas
+hexágono H3 de resolución 8 del [censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia) (fichas
 resumen del geoportal del Censo 2024 del INE, agregadas sin romper el secreto estadístico).
 
 * $P_c$ = personas del hexágono según el censo; 0 si no tiene manzanos o si el INE no lo publica.
