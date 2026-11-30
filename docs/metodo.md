@@ -323,3 +323,29 @@ usa la misma semilla. El ruido del alquiler sale de **otro** generador,
 demo. Los pasos 1 a 4 y 7 y 9 sin la corrección ni los costos son los de la demo publicada:
 `python -m geomodelo export-web --solo-huff` escribe un `geomodelo.json` idéntico, byte a byte, al que
 usa la página (lo prueba `tests/test_determinismo.py` con su SHA-256).
+
+**Entre máquinas.** La semilla no alcanza. La venta de Huff es un producto de matrices, y OpenBLAS (la
+biblioteca que usa numpy) elige en tiempo de ejecución el código según las instrucciones vectoriales del
+procesador: cada variante suma en otro orden y el resultado cambia en los últimos bits, unas 10⁻¹³ veces
+el valor. En casi todo el cálculo eso desaparece al redondear a Bs. En el gradient boosting no: cuando dos
+cortes de un árbol casi empatan, el último bit decide cuál gana, y la venta estimada de un sitio llegaba a
+cambiar 0,8 % entre dos máquinas con las mismas versiones y el mismo código (medido: el margen del sitio 1
+daba Bs 1.031.169, 1.033.734, 1.034.414 o 1.035.419 según el procesador).
+
+Por eso los atributos y el objetivo entran a los tres modelos **a precisión fija**, al entrenar y al
+predecir (`ventas.py`, `DECIMALES_ATRIBUTO` y `DECIMALES_OBJETIVO`):
+
+| Entrada | Precisión |
+|---|---|
+| `demanda_3km` (Bs) y los conteos (`poblacion_1500m`, `competidores_1km`, `competidores_3km`, `propias_2km`) | enteros |
+| `log_venta_huff`, `ingreso_1500m`, `troncal_km`, `primaria_km`, `dist_centro_km` | 6 decimales |
+| Objetivo: logaritmo de la venta observada sobre la venta de Huff | 6 decimales |
+
+Es mucho más fino que el dato (una millonésima de la corrección o de un km; un boliviano en decenas de
+millones) y cientos de miles de veces más grueso que el ruido, así que todas las máquinas ven los mismos
+números y ajustan el mismo modelo. Queda un caso teórico: un valor que cae justo en el borde de un
+redondeo puede redondearse distinto en dos máquinas. Con este margen es raro (del orden de una corrida
+en varios miles, por la cuenta de cuántos valores entran y cuánto ruido traen), no imposible. El CI lo
+vigila: repite `make reproducir` forzando otras dos variantes de
+OpenBLAS (`OPENBLAS_CORETYPE`) y exige que `outputs/` y el README salgan iguales, y
+`tests/test_ventas.py` comprueba que un ruido de 10⁻¹³ en las entradas no cambia ninguna predicción.
