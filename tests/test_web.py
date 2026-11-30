@@ -18,8 +18,8 @@ from geomodelo.web import (
 
 CLAVES = {"centro", "resolucion", "hexagonos", "propias", "competencia", "mejores", "resumen"}
 CLAVES_HEXAGONO = {"h", "pob", "ing", "dem", "comp", "venta", "canibal", "neta", "afecta"}
-NUEVAS = {"comparacion", "sensibilidad", "linea_base", "validacion"}
-NUEVAS_HEXAGONO = {"alquiler", "margen"}
+NUEVAS = {"comparacion", "sensibilidad", "linea_base", "validacion", "cobertura"}
+NUEVAS_HEXAGONO = {"alquiler", "margen", "cob"}
 CLAVES_SITIO = {
     "h", "lon", "lat", "zona", "puesto", "puesto_neta", "puesto_libres", "venta", "canibal", "neta",
     "alquiler", "alquiler_mes", "costo_fijo", "margen", "comp", "propia_km", "troncal_km", "pob_2km",
@@ -47,10 +47,13 @@ def test_export_web_tiene_las_claves_de_la_pagina(resultado_chico: Resultado) ->
 
 
 def test_solo_huff_no_agrega_claves(resultado_chico_huff: Resultado) -> None:
-    """Sin el modelo de ventas el archivo es el de la demo publicada: ni una clave más."""
+    """Sin el modelo de ventas no hay claves de la decisión; con el censo, cada hexágono lleva su estado.
+
+    Con la población simulada no lleva ni eso: es el archivo de la demo publicada (``test_determinismo``).
+    """
     datos = geomodelo_json(resultado_chico_huff)
     assert set(datos) == CLAVES
-    assert all(set(h) == CLAVES_HEXAGONO for h in datos["hexagonos"])
+    assert all(set(h) == CLAVES_HEXAGONO | {"cob"} for h in datos["hexagonos"])
     assert comparar_con({"geomodelo.json": datos, "vias.json": []}, {**referencia_incluida(), "vias.json": []}) == []
 
 

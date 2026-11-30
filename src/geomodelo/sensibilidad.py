@@ -107,16 +107,22 @@ def multiplicadores(rango: float, pasos: int) -> NDArray[np.float64]:
     return valores
 
 
-def neta_recalculada(res: Resultado, mult_demanda: float = 1.0, exponente: float | None = None) -> NDArray[np.float64]:
+def neta_recalculada(
+    res: Resultado,
+    mult_demanda: float = 1.0,
+    exponente: float | None = None,
+    demanda: NDArray[np.float64] | None = None,
+) -> NDArray[np.float64]:
     """Venta neta de abrir en cada hexágono con otra demanda o con otro exponente de Huff.
 
     Rehace el reparto de la red y la apertura de cada candidato; la corrección del modelo de
-    ventas y el factor observado de las tiendas propias quedan los del caso base.
+    ventas y el factor observado de las tiendas propias quedan los del caso base. ``demanda``
+    reemplaza la demanda por hexágono del caso base (la usa la cota de cobertura del censo).
     """
     p, g, t, e = res.params, res.grilla, res.tiendas, res.evaluacion
     beta = p.exponente_distancia if exponente is None else exponente
     reparto = repartir(
-        res.poblacion.demanda * mult_demanda,
+        (res.poblacion.demanda if demanda is None else demanda) * mult_demanda,
         g.distancias[:, t.todas],
         t.atraccion,
         p.alcance_km,

@@ -92,8 +92,16 @@ def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True, censo: 
 
     Con ``params.poblacion == "censo"`` usa ``censo`` o, si no se pasa, lo lee de ``RUTA_CENSO``.
     """
+    return _calcular(params, construir_grilla(vias, params), resumen_vias(vias), corregir, censo)
+
+
+def reejecutar(res: Resultado, censo: Censo) -> Resultado:
+    """La misma corrida con otra tabla del censo: misma grilla, misma semilla, mismas tiendas."""
+    return _calcular(res.params, res.grilla, res.resumen_vias, res.corregido, censo)
+
+
+def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: bool, censo: Censo | None) -> Resultado:
     rng = np.random.default_rng(params.semilla)
-    grilla = construir_grilla(vias, params)
     if params.poblacion == "censo":
         censo = censo if censo is not None else cargar_censo(RUTA_CENSO)
         poblacion = poblacion_censo(grilla, censo, rng)
@@ -153,7 +161,7 @@ def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True, censo: 
         params=params,
         corregido=corregir,
         censo=censo,
-        resumen_vias=resumen_vias(vias),
+        resumen_vias=vias,
         grilla=grilla,
         poblacion=poblacion,
         tiendas=tiendas,

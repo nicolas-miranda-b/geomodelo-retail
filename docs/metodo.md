@@ -38,7 +38,8 @@ Por defecto la población y el índice de ingreso son reales: `data/censo_h3r8.c
 hexágono H3 de resolución 8 del [censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia) (fichas
 resumen del geoportal del Censo 2024 del INE, agregadas sin romper el secreto estadístico).
 
-* $P_c$ = personas del hexágono según el censo; 0 si no tiene manzanos o si el INE no lo publica.
+* $P_c$ = personas del hexágono según el censo; 0 si no tiene manzanos o si el INE no lo publica
+  (ver «Cobertura» más abajo: no son el mismo cero).
 * $I_c = 1 + 4\,F(\text{NSE}_c)$, donde $F$ es la posición del hexágono en la distribución del índice
   de nivel socioeconómico del censo, ponderada por población dentro de la grilla (punto medio). Va de 1
   a 5 como el índice simulado, pero ordenado por el censo: cinco indicadores (educación superior, caja
@@ -47,6 +48,41 @@ resumen del geoportal del Censo 2024 del INE, agregadas sin romper el secreto es
 
 Para que las tiendas caigan en las mismas celdas que en la ciudad simulada, `poblacion_censo` consume
 del generador las mismas dos extracciones por celda que la simulación y las descarta.
+
+### Cobertura: lo que el INE no publica (`cobertura.py`)
+
+Cada hexágono de la grilla queda en uno de cuatro estados, que van en las salidas (`cobertura_censo` en
+`hexagonos.geojson`, `cob` en el JSON de la página):
+
+| Estado | Qué significa | $P_c$ en el modelo |
+|---|---|---|
+| `hexagono` | El INE publica la ficha del hexágono | la del censo |
+| `grupo_r7` | No publica su ficha, pero sí la del grupo de hexágonos no publicados de su hexágono padre | su parte del grupo, repartida por área de manzanos (estimación) |
+| `sin_dato` | No lo publica ni agrupado. **Tiene gente y no se sabe cuánta** | 0 |
+| `sin_manzanos` | No está en la tabla: ningún manzano tiene su centro ahí | 0, y es el dato |
+
+El cero de un hexágono `sin_dato` subestima su demanda. Lo que hay ahí **no se reconstruye**: restar lo
+publicado de un total para despejar una celda es justo lo que el secreto estadístico impide. El único
+número que se usa es agregado y público: $S$, la gente de los seis municipios que la tabla no ubica en
+ningún hexágono (el total del geoportal, 2.062.326, menos la suma de la tabla). Toda vive en hexágonos
+`sin_dato`, así que ninguno puede tener más que $S$.
+
+**Cota.** Se le pone $S$ entero a *cada* hexágono `sin_dato` de la grilla, con $I_c = 3$. Es más gente de
+la que existe, a propósito: si ni así cambia la decisión, no puede cambiarla el dato reservado. Se mide de
+dos maneras:
+
+1. **con el modelo de ventas fijo**, como la sensibilidad del paso 11: se rehacen el reparto de Huff y la
+   apertura en cada candidato con esa demanda; la corrección del modelo de ventas y el factor observado de las tiendas
+   propias quedan los del caso base. Aísla el efecto de la demanda: un sitio sin ningún hexágono
+   `sin_dato` dentro del alcance de Huff no se mueve;
+2. **rehaciendo todo**: misma grilla, misma semilla y mismas tiendas, pero las ventas simuladas y el modelo
+   de ventas se vuelven a calcular con esa población. Suma lo que se mueve el modelo al reentrenarlo con
+   pocas tiendas.
+
+Se informan los sitios comparados, el margen del sitio 1 y el puesto del mejor hexágono `sin_dato` en cada
+medida, cuántos hexágonos libres son `sin_dato` o tienen uno a 1 km o menos, y la distancia del sitio del
+ranking más cercano a uno. Si la cota cambiara los sitios comparados, el bloque del README lo dice en
+negrita: la recomendación no se toca sola.
 
 ### La ciudad simulada de la primera versión (`--poblacion simulada`; `simulacion.py`)
 

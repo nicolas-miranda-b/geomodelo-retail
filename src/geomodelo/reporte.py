@@ -36,6 +36,8 @@ from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 from numpy.typing import NDArray
 
+from geomodelo.censo import ESTADOS, NOMBRE_ESTADO, SIN_DATO, SIN_MANZANOS
+from geomodelo.cobertura import RADIO_CERCA_KM, Cobertura, Cota
 from geomodelo.comparacion import Ficha, por_que_gana
 from geomodelo.decision import Decision
 from geomodelo.formato import bs, decimal, miles, millones, pct
@@ -43,7 +45,7 @@ from geomodelo.geo import zona
 from geomodelo.grilla import contorno
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
-from geomodelo.salidas import AVISO_COSTOS, aviso
+from geomodelo.salidas import AVISO_COSTOS, aviso, cambio_margen, mismos_sitios
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR, Escenario, Quiebre
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO
 from geomodelo.vias import Via
@@ -61,7 +63,7 @@ MAPA_COLOR = LinearSegmentedColormap.from_list("secuencial_azul", RAMPA)
 MARCA_INICIO, MARCA_FIN = "<!-- cifras:inicio -->", "<!-- cifras:fin -->"
 FIGURAS = ("demanda.png", "venta_neta.png", "validacion.png", "comparacion.png", "sensibilidad.png")
 # Bloques del README: el principal (la recomendación) y uno por sección con cifras.
-BLOQUES = ("", "ingles", "datos", "linea-base", "validacion", "sensibilidad")
+BLOQUES = ("", "ingles", "datos", "cobertura", "linea-base", "validacion", "sensibilidad")
 RUMBOS_EN = {
     "norte": "north",
     "noreste": "north-east",
@@ -767,6 +769,108 @@ def bloque_datos(res: Resultado) -> str:
     return "\n".join(lineas)
 
 
+def _medida_cota(res: Resultado, margen: NDArray[np.float64], mejores: tuple[int, ...]) -> str:
+    """Qué pasa con los sitios comparados y con el margen del sitio 1 en una medida de la cota."""
+    n, sitio = res.params.n_comparar, res.mejores_margen[0]
+    cambio = cambio_margen(res, margen)
+    sitios = (
+        f"los {n} mejores sitios son los mismos y en el mismo orden"
+        if mismos_sitios(res, mejores)
+        else f"**cambian los {n} mejores sitios**"
+    )
+    if round(float(margen[sitio])) == round(float(res.margen[sitio])):
+        return f"{sitios}, y el margen del sitio 1 no cambia ({bs(float(res.margen[sitio]))})"
+    return (
+        f"{sitios}, y el margen del sitio 1 pasa de {bs(float(res.margen[sitio]))} a {bs(float(margen[sitio]))} "
+        f"({pct(cambio, 1, signo=True)})"
+    )
+
+
+def _texto_cota(res: Resultado, cob: Cobertura, cota: Cota) -> list[str]:
+    n_sin_dato = len(cob.sin_dato)
+    total = float(res.poblacion.poblacion.sum())
+    lejos = (
+        cob.distancia_mejores_km is not None and cob.distancia_mejores_km > res.params.alcance_km
+    )  # ningún sitio del ranking alcanza a un hexágono sin dato
+    alcance = (
+        " El hexágono sin dato más cercano a un sitio del ranking está a "
+        f"{decimal(cob.distancia_mejores_km or 0.0)} km, fuera del alcance de {_numero(res.params.alcance_km)} km "
+        "de Huff: su gente no le compra a ninguno."
+        if lejos
+        else ""
+    )
+    sitio = res.mejores_margen[0]
+    fijo_igual = round(float(cota.margen[sitio])) == round(float(res.margen[sitio]))
+    rehecho_igual = round(float(cota.margen_rehecho[sitio])) == round(float(res.margen[sitio]))
+    reentrena = (
+        " Como con el modelo fijo no cambia, lo que se mueve aquí no es la demanda del sitio 1 sino el modelo de "
+        f"ventas, que se reentrena con las ventas simuladas de las {len(res.tiendas.propias)} tiendas."
+        if fijo_igual and not rehecho_igual
+        else ""
+    )
+    return [
+        f"**Cota.** Con las {miles(cota.por_celda)} personas en *cada uno* de los {n_sin_dato} "
+        f"({miles(cota.poblacion)} en total: {pct(cota.poblacion / total)} de la grilla, y {n_sin_dato} veces toda "
+        "la gente sin ubicar del área):",
+        "",
+        f"- **con el modelo de ventas fijo** (se rehace Huff con esa demanda, como en la sensibilidad), "
+        f"{_medida_cota(res, cota.margen, cota.mejores)}.{alcance}",
+        f"- **rehaciendo todo** (las ventas simuladas de las tiendas y el modelo de ventas, con esa población), "
+        f"{_medida_cota(res, cota.margen_rehecho, cota.mejores_rehecho)}.{reentrena}",
+    ]
+
+
+def bloque_cobertura(res: Resultado, dec: Decision) -> str:
+    """Estado de cada hexágono en el censo y cuánto puede pesar lo que el INE no publica."""
+    cob = dec.cobertura
+    if cob is None:
+        return "La población de esta corrida es simulada: no hay cobertura del censo que informar."
+    conteo, n_sin_dato = cob.conteo, len(cob.sin_dato)
+    habitantes = {estado: miles(cob.poblacion[estado]) for estado in ESTADOS}
+    habitantes[SIN_DATO] = "0 (tienen gente; no se sabe cuánta)"
+    habitantes[SIN_MANZANOS] = "0 (el censo no les asigna a nadie)"
+    lineas = [
+        _fila("Estado del hexágono en el censo", "`cobertura_censo`", "Hexágonos", "Habitantes en el modelo"),
+        "|---|---|---:|---:|",
+        *(_fila(NOMBRE_ESTADO[estado], f"`{estado}`", miles(conteo[estado]), habitantes[estado]) for estado in ESTADOS),
+        "",
+    ]
+    if n_sin_dato == 0:
+        return "\n".join([*lineas, "Ningún hexágono de la grilla está sin dato: no hay nada que acotar."])
+    por_hexagono = cob.sin_ubicar / cob.celdas_sin_dato_area if cob.celdas_sin_dato_area else 0.0
+    lineas += [
+        f"Los {n_sin_dato} hexágonos sin dato entran al modelo con 0 habitantes, y eso subestima su demanda. Lo "
+        "que hay ahí no se reconstruye: lo único que se sabe, y es público, es que en los seis municipios el censo no "
+        f"ubica por hexágono a **{miles(cob.sin_ubicar)} personas**, repartidas en {miles(cob.celdas_sin_dato_area)} "
+        f"hexágonos sin dato (unas {decimal(por_hexagono, 0)} por hexágono). Ninguno puede tener más que esas "
+        f"{miles(cob.sin_ubicar)}.",
+        "",
+    ]
+    cota = cob.cota
+    if cota is not None:
+        lineas += [*_texto_cota(res, cob, cota), ""]
+    libres_sin_dato = sum(1 for k in cob.libres if cob.estados[k] == SIN_DATO)
+    en_ranking = sum(1 for k in res.mejores_margen if cob.estados[k] == SIN_DATO)
+    mejor = cob.mejor_sin_dato()
+    puesto = ""
+    if mejor is not None and cota is not None:
+        puesto = (
+            f" El mejor hexágono sin dato está en el puesto {miles(mejor)} por margen; con la cota subiría al "
+            f"{miles(cob.mejor_sin_dato(cota.margen) or 0)}."
+        )
+    lineas.append(
+        f"De los {miles(len(cob.libres))} hexágonos libres, {libres_sin_dato} son hexágonos sin dato y otros "
+        f"{cob.libres_cerca} tienen uno a {_numero(RADIO_CERCA_KM)} km o menos; "
+        + (
+            f"ninguno está entre los {len(res.mejores_margen)} del ranking."
+            if en_ranking == 0
+            else f"**{en_ranking} de los {len(res.mejores_margen)} del ranking son hexágonos sin dato.**"
+        )
+        + puesto
+    )
+    return "\n".join(lineas)
+
+
 def bloque_linea_base(res: Resultado, dec: Decision) -> str:
     base, regla = dec.linea_base, dec.ficha_regla
     if base is None or regla is None:
@@ -973,6 +1077,7 @@ def bloques(res: Resultado, dec: Decision) -> dict[str, str]:
         "": bloque_recomendacion(res, dec),
         "ingles": bloque_ingles(res, dec),
         "datos": bloque_datos(res),
+        "cobertura": bloque_cobertura(res, dec),
         "linea-base": bloque_linea_base(res, dec),
         "validacion": bloque_validacion(res),
         "sensibilidad": bloque_sensibilidad(res, dec),
@@ -1006,6 +1111,10 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
         "## Datos: qué es real, qué es supuesto y qué es escenario",
         "",
         contenido["datos"],
+        "",
+        "## Cobertura del censo: lo que el INE no publica",
+        "",
+        contenido["cobertura"],
         "",
         "## Línea base: una regla simple",
         "",

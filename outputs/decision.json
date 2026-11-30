@@ -695,5 +695,81 @@
     "perdida_bs_mes": 816014,
     "puesto_regla_entre_libres": 161,
     "hexagonos_libres": 474
+  },
+  "cobertura_censo": {
+    "estados": {
+      "hexagono": {
+        "nombre": "Ficha propia del INE",
+        "hexagonos": 454,
+        "poblacion_en_el_modelo": 1419139
+      },
+      "grupo_r7": {
+        "nombre": "Estimado de un grupo de hexágonos no publicados",
+        "hexagonos": 5,
+        "poblacion_en_el_modelo": 64
+      },
+      "sin_dato": {
+        "nombre": "El INE no lo publica a esta escala",
+        "hexagonos": 14,
+        "poblacion_en_el_modelo": 0
+      },
+      "sin_manzanos": {
+        "nombre": "Sin manzanos del censo",
+        "hexagonos": 71,
+        "poblacion_en_el_modelo": 0
+      }
+    },
+    "area_metropolitana": {
+      "personas_sin_ubicar": 2163,
+      "hexagonos_sin_dato": 237
+    },
+    "hexagonos_libres": 474,
+    "libres_sin_dato": 14,
+    "libres_con_uno_sin_dato_cerca": 51,
+    "radio_cerca_km": 1.0,
+    "distancia_minima_del_ranking_km": 4.04,
+    "mejor_puesto_sin_dato": 111,
+    "cota": {
+      "criterio": "el total sin ubicar del área, entero, en cada hexágono sin dato de la grilla",
+      "personas_por_hexagono": 2163,
+      "personas": 30282,
+      "demanda_bs_mes": 4239480,
+      "modelo_fijo": {
+        "ranking_margen": [
+          "888b221b31fffff",
+          "888b22c401fffff",
+          "888b22186dfffff",
+          "888b221b13fffff",
+          "888b22c439fffff",
+          "888b221b23fffff",
+          "888b221855fffff",
+          "888b221959fffff",
+          "888b221b15fffff",
+          "888b22194bfffff"
+        ],
+        "mismos_sitios_comparados": true,
+        "margen_sitio_1_bs": 1034158,
+        "cambio_margen_sitio_1": 0.0,
+        "mejor_puesto_sin_dato": 92
+      },
+      "todo_rehecho": {
+        "ranking_margen": [
+          "888b221b31fffff",
+          "888b22c401fffff",
+          "888b22186dfffff",
+          "888b221b13fffff",
+          "888b22c439fffff",
+          "888b221b23fffff",
+          "888b221855fffff",
+          "888b221959fffff",
+          "888b221b15fffff",
+          "888b22194bfffff"
+        ],
+        "mismos_sitios_comparados": true,
+        "margen_sitio_1_bs": 1024450,
+        "cambio_margen_sitio_1": -0.0094,
+        "mejor_puesto_sin_dato": 93
+      }
+    }
   }
 }

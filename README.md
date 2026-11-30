@@ -142,6 +142,32 @@ Con esos supuestos, 269 de los 474 hexágonos libres dejarían un margen de cont
   con el negocio** antes de usar una cifra en Bs.
 - **Escenario:** los valores que mueve la sensibilidad (`SupuestosSensibilidad`).
 
+### Cobertura del censo: lo que el INE no publica
+
+No todos los hexágonos de la grilla traen un dato del censo, y no es lo mismo que falte porque no
+vive nadie que porque el INE no lo publica a esa escala. Cada hexágono lleva su estado
+(`cobertura_censo` en `outputs/hexagonos.geojson`, `cob` en el JSON de la página), y la decisión se
+prueba contra una cota de lo que falta, **sin reconstruir el dato reservado** (`cobertura.py`; el
+método, en [`docs/metodo.md`](docs/metodo.md#cobertura-lo-que-el-ine-no-publica-coberturapy)).
+
+<!-- cifras-cobertura:inicio -->
+| Estado del hexágono en el censo | `cobertura_censo` | Hexágonos | Habitantes en el modelo |
+|---|---|---:|---:|
+| Ficha propia del INE | `hexagono` | 454 | 1.419.139 |
+| Estimado de un grupo de hexágonos no publicados | `grupo_r7` | 5 | 64 |
+| El INE no lo publica a esta escala | `sin_dato` | 14 | 0 (tienen gente; no se sabe cuánta) |
+| Sin manzanos del censo | `sin_manzanos` | 71 | 0 (el censo no les asigna a nadie) |
+
+Los 14 hexágonos sin dato entran al modelo con 0 habitantes, y eso subestima su demanda. Lo que hay ahí no se reconstruye: lo único que se sabe, y es público, es que en los seis municipios el censo no ubica por hexágono a **2.163 personas**, repartidas en 237 hexágonos sin dato (unas 9 por hexágono). Ninguno puede tener más que esas 2.163.
+
+**Cota.** Con las 2.163 personas en *cada uno* de los 14 (30.282 en total: 2,1 % de la grilla, y 14 veces toda la gente sin ubicar del área):
+
+- **con el modelo de ventas fijo** (se rehace Huff con esa demanda, como en la sensibilidad), los 3 mejores sitios son los mismos y en el mismo orden, y el margen del sitio 1 no cambia (Bs 1.034.158). El hexágono sin dato más cercano a un sitio del ranking está a 4,0 km, fuera del alcance de 3 km de Huff: su gente no le compra a ninguno.
+- **rehaciendo todo** (las ventas simuladas de las tiendas y el modelo de ventas, con esa población), los 3 mejores sitios son los mismos y en el mismo orden, y el margen del sitio 1 pasa de Bs 1.034.158 a Bs 1.024.450 (−0,9 %). Como con el modelo fijo no cambia, lo que se mueve aquí no es la demanda del sitio 1 sino el modelo de ventas, que se reentrena con las ventas simuladas de las 24 tiendas.
+
+De los 474 hexágonos libres, 14 son hexágonos sin dato y otros 51 tienen uno a 1 km o menos; ninguno está entre los 10 del ranking. El mejor hexágono sin dato está en el puesto 111 por margen; con la cota subiría al 92.
+<!-- cifras-cobertura:fin -->
+
 Código bajo licencia MIT. Los datos viales y lo derivado de ellos se distribuyen bajo la ODbL (ver
 [Licencia](#licencia)).
 
@@ -302,6 +328,11 @@ Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escen
 - **La población es real; las ventas, el alquiler y el gasto por persona no.** Las tiendas y sus
   ventas son simuladas y los costos son supuestos: las cifras en Bs muestran el orden de magnitud del
   método, no el mercado de Santa Cruz. El índice de ingreso es relativo (un percentil), no Bs por mes.
+- **Los hexágonos sin dato del censo entran con cero habitantes.** Tienen gente, poca, que el INE
+  no publica a esa escala: el modelo subestima su demanda y la de quien abra al lado. En este caso
+  no cambia la decisión ni con una cota exagerada (ver
+  [Cobertura del censo](#cobertura-del-censo-lo-que-el-ine-no-publica)), pero un sitio pegado a uno
+  de esos hexágonos hay que mirarlo en campo antes de creerle la cifra.
 - **La grilla no cubre toda el área metropolitana.** Es la máscara urbana de 11,5 km alrededor de la
   plaza: la gente de Warnes, Cotoca, La Guardia o El Torno que queda fuera no entra en la demanda.
 - **Margen de contribución mensual, no rentabilidad.** No hay inversión inicial (obra, equipamiento,
@@ -361,7 +392,7 @@ make check        # ruff, formato, mypy estricto y pytest
 
 | Comando | Qué escribe |
 |---|---|
-| `python -m geomodelo build` | En `outputs/`: `hexagonos.geojson`, `mejores_sitios.csv` (ranking por margen), `comparacion.csv`, `linea_base.csv`, `sensibilidad.csv`, `quiebres.csv`, `decision.json`, `validacion.csv`, `tiendas.csv` y `resumen.json` |
+| `python -m geomodelo build` | En `outputs/`: `hexagonos.geojson`, `mejores_sitios.csv` (ranking por margen), `comparacion.csv`, `linea_base.csv`, `sensibilidad.csv`, `quiebres.csv`, `decision.json` (con la cobertura del censo y su cota), `validacion.csv`, `tiendas.csv` y `resumen.json` |
 | `python -m geomodelo report` | `docs/img/*.png`, `outputs/reporte.md` y los bloques de cifras de este README |
 | `python -m geomodelo export-web` | `outputs/web/geomodelo.json` y `vias.json` para la página, y compara sus claves con las publicadas |
 
@@ -389,6 +420,10 @@ Montos en Bs al mes, enteros; alquiler en Bs por m² al mes, con un decimal; dis
 
 ```text
 hexagonos[]            + alquiler: número (Bs/m²/mes)   + margen: entero (Bs/mes, puede ser negativo)
+                       + cob: "hexagono" | "grupo_r7" | "sin_dato" | "sin_manzanos"
+                         # estado en el censo. Con "sin_dato", pob y dem valen 0 pero hay gente que el
+                         # INE no publica: mostrar «sin dato», no «0 habitantes». Con "sin_manzanos"
+                         # el censo no le asigna a nadie. "grupo_r7" es una estimación.
 
 comparacion: {
   unidades:   texto
@@ -446,10 +481,23 @@ validacion: {
               mape: número (fracción), sesgo: número (fracción) }],
   elegido: texto                # id del modelo que corrige la venta de cada local nuevo
 }
+
+cobertura: {                    # solo con la población del censo
+  hexagonos: { hexagono, grupo_r7, sin_dato, sin_manzanos: entero },   # cuántos hay en cada estado
+  sin_ubicar: entero,           # personas del área que el censo no ubica en ningún hexágono
+  hexagonos_sin_dato_area: entero,
+  cota: null | {                # ese total, entero, en cada hexágono sin dato de la grilla
+    por_hexagono: entero, personas: entero,
+    mismos_sitios: booleano,    # los 3 de comparacion no cambian, con el modelo fijo ni rehaciendo todo
+    cambio_margen_fijo: número,     # del sitio 1, fracción; con el modelo de ventas fijo
+    cambio_margen_rehecho: número   # rehaciendo ventas simuladas y modelo de ventas
+  }
+}
 ```
 
 Al terminar, `export-web` compara la estructura con la muestra publicada: falla si falta una clave de
-antes y acepta solo estas seis claves nuevas.
+antes y acepta solo estas ocho claves nuevas (las cinco de nivel superior y `alquiler`, `margen` y
+`cob` en cada hexágono).
 
 ## Estructura
 
@@ -468,7 +516,8 @@ src/geomodelo/
   sensibilidad.py escenarios de un supuesto a la vez y quiebres analíticos
   linea_base.py   la regla simple de expansión contra el modelo
   comparacion.py  los tres mejores sitios lado a lado y las frases generadas
-  decision.py     junta sensibilidad, comparación y línea base
+  cobertura.py    estado de cada hexágono en el censo y cota de lo que el INE no publica
+  decision.py     junta sensibilidad, comparación, línea base y cobertura del censo
   salidas.py      archivos de outputs/
   reporte.py      figuras, reporte y bloques del README
   web.py          JSON para la página y comparación de claves

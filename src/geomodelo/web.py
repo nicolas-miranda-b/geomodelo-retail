@@ -9,8 +9,9 @@ indiquen con ``--referencia``.
 Diferencia con la demo publicada: ``propias[].venta`` y ``resumen.venta_red`` son la
 venta observada (simulada) y la venta de un local nuevo lleva la corrección del modelo
 de ventas. Además se **agregan** (sin tocar las de antes) las claves ``comparacion``,
-``sensibilidad``, ``linea_base`` y ``validacion``, y ``alquiler`` y ``margen`` en cada hexágono; su forma
-está en el README. Con ``--solo-huff`` se exporta la versión de solo gravedad, sin claves
+``sensibilidad``, ``linea_base``, ``validacion`` y ``cobertura``, y ``alquiler``, ``margen`` y ``cob`` en
+cada hexágono; su forma está en el README. ``cobertura`` y ``cob`` solo van con la población del
+censo. Con ``--solo-huff --poblacion simulada`` se exporta la versión de solo gravedad, sin claves
 nuevas, idéntica byte a byte a la publicada. ``mejores`` sigue siendo el ranking por venta
 neta, como en la demo; el ranking por margen está en ``comparacion.ranking``.
 """
@@ -22,26 +23,30 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from geomodelo.cobertura import Cobertura
 from geomodelo.comparacion import Ficha
 from geomodelo.decision import Decision, decidir
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
-from geomodelo.salidas import UNIDAD_UMBRAL, contra, umbral_redondeado
+from geomodelo.salidas import UNIDAD_UMBRAL, cambio_margen, contra, mismos_sitios, umbral_redondeado
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR
 from geomodelo.ventas import MODELOS, NOMBRE_MODELO
 from geomodelo.vias import Via, vias_para_dibujar
 
 ARCHIVOS = ("geomodelo.json", "vias.json")
-# Claves que se agregan a las de la demo publicada (solo con el modelo de ventas). La
-# comparación de estructura no las cuenta como sobrantes; las de antes no pueden faltar.
+# Claves que se agregan a las de la demo publicada (con el modelo de ventas; ``cob`` y
+# ``cobertura``, con la población del censo). La comparación de estructura no las cuenta como
+# sobrantes; las de antes no pueden faltar.
 CLAVES_NUEVAS = frozenset(
     {
         "$.comparacion",
         "$.sensibilidad",
         "$.linea_base",
         "$.validacion",
+        "$.cobertura",
         "$.hexagonos[].alquiler",
         "$.hexagonos[].margen",
+        "$.hexagonos[].cob",
     }
 )
 
@@ -149,6 +154,26 @@ def claves_decision(res: Resultado, dec: Decision) -> dict[str, Any]:
         "sensibilidad": sensibilidad,
         "linea_base": linea_base,
         "validacion": validacion,
+        **({"cobertura": cobertura_web(res, dec.cobertura)} if dec.cobertura is not None else {}),
+    }
+
+
+def cobertura_web(res: Resultado, cob: Cobertura) -> dict[str, Any]:
+    """La clave ``cobertura``: hexágonos en cada estado del censo y la cota de los sin dato."""
+    cota = cob.cota
+    return {
+        "hexagonos": cob.conteo,
+        "sin_ubicar": cob.sin_ubicar,
+        "hexagonos_sin_dato_area": cob.celdas_sin_dato_area,
+        "cota": None
+        if cota is None
+        else {
+            "por_hexagono": cota.por_celda,
+            "personas": cota.poblacion,
+            "mismos_sitios": mismos_sitios(res, cota.mejores) and mismos_sitios(res, cota.mejores_rehecho),
+            "cambio_margen_fijo": round(cambio_margen(res, cota.margen), 4),
+            "cambio_margen_rehecho": round(cambio_margen(res, cota.margen_rehecho), 4),
+        },
     }
 
 
@@ -178,6 +203,9 @@ def geomodelo_json(res: Resultado, dec: Decision | None = None) -> dict[str, Any
         for k, hexagono in enumerate(hexagonos):
             hexagono["alquiler"] = round(float(alquiler[k]), 1)
             hexagono["margen"] = round(float(margen[k]))
+    if res.censo is not None:
+        for celda, hexagono in zip(g.celdas, hexagonos, strict=True):
+            hexagono["cob"] = res.censo.estado(celda)
     venta = res.venta_propias
     datos: dict[str, Any] = {
         "centro": [res.params.centro[1], res.params.centro[0]],
@@ -301,7 +329,7 @@ def comparar_con(contenido: dict[str, Any], referencia: dict[str, Any]) -> list[
 def claves_agregadas(contenido: dict[str, Any]) -> list[str]:
     """Las claves nuevas que lleva un ``geomodelo.json`` (para el mensaje de ``export-web``)."""
     datos = contenido["geomodelo.json"]
-    salida = [k for k in ("comparacion", "sensibilidad", "linea_base") if k in datos]
+    salida = [k for k in ("comparacion", "sensibilidad", "linea_base", "validacion", "cobertura") if k in datos]
     hexagonos = datos["hexagonos"]
-    salida += [f"hexagonos[].{k}" for k in ("alquiler", "margen") if hexagonos and k in hexagonos[0]]
+    salida += [f"hexagonos[].{k}" for k in ("alquiler", "margen", "cob") if hexagonos and k in hexagonos[0]]
     return salida

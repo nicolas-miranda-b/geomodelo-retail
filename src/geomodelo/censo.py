@@ -5,7 +5,8 @@ geoportal del INE agregadas por hexágono de resolución 8, sin romper el secret
 por hexágono, la población y el índice de nivel socioeconómico (NSE) de cinco indicadores del censo.
 
 * **Población** = la del censo. Un hexágono de la grilla sin manzanos tiene 0 habitantes; uno que el
-  INE no publica a esa escala (``sin_dato``) también, y se informa cuánta gente queda así fuera.
+  INE no publica a esa escala (``sin_dato``) entra con 0 aunque tiene gente. Cada hexágono lleva su
+  estado de cobertura (``Censo.estado``) y ``cobertura.py`` acota cuánto puede pesar esa gente.
 * **Índice de ingreso** (1 a 5) = 1 + 4 × la posición del hexágono en el NSE, como percentil de
   población dentro de la grilla. Es el mismo índice relativo que usaba la simulación (1 a 5), ahora
   ordenado por el censo. Donde no hay NSE se usa 3, el centro de la escala (son hexágonos sin gente:
@@ -32,6 +33,20 @@ from geomodelo.grilla import Grilla
 from geomodelo.simulacion import GASTO_BASE, GASTO_POR_INGRESO, RUIDO_INGRESO, RUIDO_POBLACION, Poblacion
 
 INGRESO_SIN_DATO = 3.0
+# Personas de los seis municipios del área metropolitana según el geoportal del Censo 2024
+# (`data/totales_municipio.json` del censo-h3-bolivia). La tabla por hexágono ubica a casi todas; el
+# resto vive en los hexágonos que el INE no publica (`sin_dato`).
+POBLACION_OFICIAL = 2_062_326
+# Estado de cobertura de un hexágono de la grilla. Los tres primeros son la `fuente` de la tabla.
+SIN_DATO = "sin_dato"
+SIN_MANZANOS = "sin_manzanos"  # no está en la tabla: ningún manzano tiene su centro en el hexágono
+ESTADOS = ("hexagono", "grupo_r7", SIN_DATO, SIN_MANZANOS)
+NOMBRE_ESTADO = {
+    "hexagono": "Ficha propia del INE",
+    "grupo_r7": "Estimado de un grupo de hexágonos no publicados",
+    SIN_DATO: "El INE no lo publica a esta escala",
+    SIN_MANZANOS: "Sin manzanos del censo",
+}
 
 
 @dataclass(frozen=True)
@@ -41,13 +56,24 @@ class Censo:
     poblacion: dict[str, float]
     nse: dict[str, float]
     fuente: dict[str, str]
+    sin_ubicar: int = 0  # personas del área que la tabla no ubica en ningún hexágono (están en los `sin_dato`)
 
     @property
     def total(self) -> float:
         return sum(self.poblacion.values())
 
+    def estado(self, celda: str) -> str:
+        """Cobertura del censo en un hexágono: uno de ``ESTADOS``."""
+        return self.fuente.get(celda, SIN_MANZANOS)
 
-def cargar_censo(ruta: Path) -> Censo:
+    @property
+    def celdas_sin_dato(self) -> int:
+        """Hexágonos de toda la tabla que el INE no publica."""
+        return sum(1 for fuente in self.fuente.values() if fuente == SIN_DATO)
+
+
+def cargar_censo(ruta: Path, oficial: int | None = POBLACION_OFICIAL) -> Censo:
+    """Lee la tabla por hexágono. ``oficial`` es el total del área; lo que la tabla no ubica es la diferencia."""
     poblacion, nse, fuente = {}, {}, {}
     with ruta.open(encoding="utf-8", newline="") as f:
         for fila in csv.DictReader(f):
@@ -59,7 +85,11 @@ def cargar_censo(ruta: Path) -> Censo:
                 nse[celda] = float(fila["nse_indice"])
     if not poblacion:
         raise ValueError(f"{ruta} no trae población")
-    return Censo(poblacion=poblacion, nse=nse, fuente=fuente)
+    desconocidas = sorted(set(fuente.values()) - set(ESTADOS[:3]))
+    if desconocidas:
+        raise ValueError(f"{ruta} trae una fuente desconocida: {', '.join(desconocidas)}")
+    sin_ubicar = 0 if oficial is None else max(0, round(oficial - sum(poblacion.values())))
+    return Censo(poblacion=poblacion, nse=nse, fuente=fuente, sin_ubicar=sin_ubicar)
 
 
 def percentil_ponderado(x: NDArray[np.float64], w: NDArray[np.float64]) -> NDArray[np.float64]:

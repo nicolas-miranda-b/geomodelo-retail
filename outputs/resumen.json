@@ -49,7 +49,13 @@
     "hexagonos": 544,
     "area_hexagono_km2": 0.7172,
     "poblacion": 1419203,
-    "demanda_bs_mes": 198688420
+    "demanda_bs_mes": 198688420,
+    "cobertura_censo": {
+      "hexagono": 454,
+      "grupo_r7": 5,
+      "sin_dato": 14,
+      "sin_manzanos": 71
+    }
   },
   "red_propia": {
     "tiendas": 24,
