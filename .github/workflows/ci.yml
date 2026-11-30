@@ -37,7 +37,17 @@ jobs:
       - name: Las cifras del repo salen del código
         run: git diff --exit-code -- outputs README.md
 
+      # El resultado no puede depender del procesador del runner: OpenBLAS elige su código en tiempo
+      # de ejecución, y aquí se lo fuerza a otras dos variantes (ver docs/metodo.md, sección 13).
+      - name: Otra variante de procesador da las mismas cifras
+        run: |
+          for variante in Haswell Nehalem; do
+            OPENBLAS_CORETYPE=$variante make reproducir
+            git diff --exit-code -- outputs README.md
+          done
+
       - name: Guardar salidas
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: salidas
