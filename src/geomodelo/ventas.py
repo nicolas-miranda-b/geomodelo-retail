@@ -17,6 +17,17 @@ Se comparan tres modelos, con la misma validación:
 Validación: con n tiendas se entrenan n modelos, cada uno sin una tienda, y se predice la
 tienda que quedó fuera. La corrección predicha se recorta al rango visto en
 entrenamiento: con pocas tiendas, un modelo no debería extrapolar.
+
+**Entradas a precisión fija.** Los atributos y el objetivo entran a los modelos redondeados, al
+entrenar y al predecir: los montos en Bs y los conteos a enteros, y lo demás (logaritmos, índice de
+ingreso, km) a seis decimales (``DECIMALES_ATRIBUTO`` y ``DECIMALES_OBJETIVO``). Sin eso el
+resultado dependía del procesador. La venta de Huff sale de productos de matrices, y OpenBLAS elige
+en tiempo de ejecución el código según las instrucciones vectoriales de la máquina; cada variante
+suma en otro orden y el resultado cambia en los últimos bits (unas 10⁻¹³ veces el valor). Un árbol
+convierte esa diferencia en otro corte cuando dos casi empatan: con las mismas versiones y el mismo
+código, la venta estimada de un sitio cambiaba hasta 0,8 % de una máquina a otra. Con las entradas
+redondeadas todas las máquinas ven los mismos números y ajustan el mismo modelo. La precisión
+elegida es mucho más fina que el dato y cientos de miles de veces más gruesa que ese ruido.
 """
 
 from __future__ import annotations
@@ -46,6 +57,21 @@ ATRIBUTOS = (
     "primaria_km",
     "dist_centro_km",
 )
+# Decimales con que entran los atributos y el objetivo a los modelos (ver el docstring del módulo):
+# enteros los montos en Bs y los conteos, seis decimales lo demás.
+DECIMALES_ATRIBUTO = {
+    "log_venta_huff": 6,
+    "poblacion_1500m": 0,
+    "ingreso_1500m": 6,
+    "demanda_3km": 0,
+    "competidores_1km": 0,
+    "competidores_3km": 0,
+    "propias_2km": 0,
+    "troncal_km": 6,
+    "primaria_km": 6,
+    "dist_centro_km": 6,
+}
+DECIMALES_OBJETIVO = 6  # log(venta observada / venta de Huff)
 MODELOS = ("huff", "ridge", "gbm")
 NOMBRE_MODELO = {
     "huff": "Solo gravedad (Huff calibrado)",
@@ -96,6 +122,14 @@ def atributos(
     return np.column_stack([np.asarray(columnas[a], dtype=np.float64) for a in ATRIBUTOS])
 
 
+def a_precision_fija(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """La matriz de atributos como la ven los modelos: cada columna con sus ``DECIMALES_ATRIBUTO``."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim != 2 or x.shape[1] != len(ATRIBUTOS):
+        raise ValueError(f"la matriz de atributos tiene que tener {len(ATRIBUTOS)} columnas: {', '.join(ATRIBUTOS)}")
+    return np.column_stack([np.round(x[:, i], DECIMALES_ATRIBUTO[a]) for i, a in enumerate(ATRIBUTOS)])
+
+
 def columna(x: NDArray[np.float64], nombre: str) -> NDArray[np.float64]:
     """La columna ``nombre`` de una matriz de atributos."""
     return x[:, ATRIBUTOS.index(nombre)]
@@ -114,6 +148,7 @@ class ModeloVentas:
     def ajustar(self, x: NDArray[np.float64], y: NDArray[np.float64]) -> ModeloVentas:
         if self.nombre not in MODELOS:
             raise ValueError(f"modelo desconocido {self.nombre!r}; opciones: {', '.join(MODELOS)}")
+        x, y = a_precision_fija(x), np.round(np.asarray(y, dtype=np.float64), DECIMALES_OBJETIVO)
         self._media = float(y.mean())
         self._rango = (float(y.min()), float(y.max()))
         if self.nombre == "ridge":
@@ -127,7 +162,7 @@ class ModeloVentas:
     def predecir_log(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         if self._estimador is None:
             return np.full(len(x), self._media)
-        bruto = np.asarray(self._estimador.predict(x), dtype=np.float64)
+        bruto = np.asarray(self._estimador.predict(a_precision_fija(x)), dtype=np.float64)
         return np.clip(bruto, *self._rango)
 
     def importancia(self) -> dict[str, float]:
