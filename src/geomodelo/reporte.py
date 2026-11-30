@@ -719,7 +719,7 @@ def _filas_poblacion(res: Resultado) -> list[str]:
     return [
         f"| Habitantes en la grilla | {miles(float(p.poblacion.sum()))} en {miles(con_gente)} hexágonos (de "
         f"{miles(res.censo.total)} en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono "
-        "([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)) |",
+        "([censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia)) |",
         "| Índice de ingreso del barrio (1 a 5) | percentil de población del nivel socioeconómico del censo "
         "| **Real**, relativo (no es un ingreso en Bs) |",
         f"| Gasto mensual en la categoría | {millones(float(p.demanda.sum()))} (Bs "

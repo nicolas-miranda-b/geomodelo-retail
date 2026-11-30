@@ -1,6 +1,6 @@
 # Geomodelo de expansión: dónde abrir la próxima tienda en Santa Cruz
 
-[![CI](https://github.com/nicolas-miranda-b/proyecto-1/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/proyecto-1/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/geomodelo/>
+[![CI](https://github.com/nicolas-miranda-b/geomodelo-retail/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/geomodelo-retail/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/geomodelo/>
 
 Un caso de decisión, no solo un mapa: Santa Cruz de la Sierra (Bolivia) en hexágonos sobre la red vial
 real, un modelo de gravedad y un modelo de ventas validado que estiman cuánto vendería un local nuevo y
@@ -10,7 +10,7 @@ simple para comparar y una sensibilidad que dice qué dato cambiaría la recomen
 
 > **Datos reales y simulados.** La red vial es real (© colaboradores de OpenStreetMap, ODbL) y la
 > **población y el nivel socioeconómico son reales**: el Censo 2024 del INE por hexágono, del
-> [proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6). Las tiendas, la competencia, las ventas
+> [censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia). Las tiendas, la competencia, las ventas
 > y el alquiler son **simulados** con una semilla fija; el gasto por persona, el local tipo, el margen
 > bruto y el costo fijo son **supuestos**. No son datos de ningún cliente ni de ninguna empresa.
 
@@ -19,7 +19,7 @@ por m² al mes; las distancias, en km en línea recta.
 
 **In English.** A retail site-selection case for Santa Cruz de la Sierra, Bolivia. The city is an H3
 hexagon grid built on the real OpenStreetMap road network, with real population and a relative income
-index from Bolivia's 2024 census (proyecto-6); stores, sales and rent are simulated with a fixed seed,
+index from Bolivia's 2024 census (censo-h3-bolivia); stores, sales and rent are simulated with a fixed seed,
 and spending per person and store costs are stated assumptions. A vectorized Huff gravity model
 allocates demand to stores; a Ridge baseline and a gradient-boosting model, validated leaving one store
 out, correct Huff with catchment features. Every hexagon is scored as a new store: new sales minus
@@ -111,7 +111,7 @@ quita casi el doble a la red; el sitio 3 casi no canibaliza, pero vende bastante
 |---|---|---|
 | Red vial: avenidas y calles principales | 3.935 vías, 977 km | **Real.** OpenStreetMap, ODbL |
 | Hexágonos H3 de resolución 8 (0,72 km² cada uno) | 544 | **Real**, calculado de la red vial |
-| Habitantes en la grilla | 1.419.203 en 459 hexágonos (de 2.060.163 en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)) |
+| Habitantes en la grilla | 1.419.203 en 459 hexágonos (de 2.060.163 en el área metropolitana) | **Real.** Censo 2024 del INE por hexágono ([censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia)) |
 | Índice de ingreso del barrio (1 a 5) | percentil de población del nivel socioeconómico del censo | **Real**, relativo (no es un ingreso en Bs) |
 | Gasto mensual en la categoría | Bs 198,7 millones (Bs 72 a 208 por persona según el índice) | **Supuesto** sobre población real |
 | Tiendas propias y de la competencia | 24 y 52 | **Simulado** |
@@ -129,7 +129,7 @@ Con esos supuestos, 268 de los 474 hexágonos libres dejarían un margen de cont
 
 - **Real:** la red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL 1.0) y lo que se
   calcula de ella, y la población por hexágono del Censo 2024 del INE con su índice de nivel
-  socioeconómico ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)). Detalle, fuentes y
+  socioeconómico ([censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia)). Detalle, fuentes y
   huellas de los archivos en [`data/LEEME.md`](data/LEEME.md). La ciudad simulada de la primera versión
   sigue disponible con `--poblacion simulada`.
 - **Simulado:** todo lo que en un proyecto real son datos del cliente o del mercado. Las reglas están
@@ -330,7 +330,7 @@ Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escen
 
 | Pieza | Fuente real |
 |---|---|
-| Población y hogares por zona | **Ya está:** Censo de Población y Vivienda 2024 del INE por hexágono ([proyecto-6](https://github.com/nicolas-miranda-b/proyecto-6)). |
+| Población y hogares por zona | **Ya está:** Censo de Población y Vivienda 2024 del INE por hexágono ([censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia)). |
 | Ingreso o nivel socioeconómico | **En parte:** el NSE del censo ordena los barrios; para pasarlo a Bs, encuestas de hogares del INE, valor del m² o consumo con tarjeta por zona. |
 | Gasto en la categoría | Encuesta de presupuestos familiares o la venta del propio cliente por zona de residencia. |
 | Ventas por tienda | Venta mensual por punto de venta, al menos dos años, con m², horario y fecha de apertura. |
@@ -351,8 +351,8 @@ medir el siguiente) y con las aperturas más recientes.
 Python 3.12.
 
 ```bash
-git clone https://github.com/nicolas-miranda-b/proyecto-1
-cd proyecto-1
+git clone https://github.com/nicolas-miranda-b/geomodelo-retail
+cd geomodelo-retail
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 make reproducir   # build + report + export-web, unos 20 segundos
@@ -451,7 +451,7 @@ src/geomodelo/
   config.py       parámetros y supuestos con nombre (semilla, Huff, costos, sensibilidad)
   vias.py         carga de la red vial, índice vial, km por clase y máscara urbana
   grilla.py       grilla H3 con atributos y matriz de distancias
-  censo.py        población e índice de ingreso del Censo 2024 (proyecto-6)
+  censo.py        población e índice de ingreso del Censo 2024 (censo-h3-bolivia)
   simulacion.py   tiendas y ventas observadas (simulados); la población simulada de la primera demo
   huff.py         Huff vectorizado: reparto y efecto de abrir un local en cada candidato
   ventas.py       atributos del área de influencia, Ridge y gradient boosting, validación
