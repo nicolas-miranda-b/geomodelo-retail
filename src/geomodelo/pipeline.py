@@ -18,7 +18,7 @@ La línea base, la sensibilidad y la comparación de sitios están en ``decision
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -87,6 +87,10 @@ class Resultado:
         return {int(i) for i in self.tiendas.todas}
 
 
+class RedSinVenta(ValueError):
+    """Una tienda propia quedó donde Huff no le asigna venta: no hay cociente que aprender."""
+
+
 def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True, censo: Censo | None = None) -> Resultado:
     """Corre el geomodelo. Con ``corregir=False``, solo Huff (como la demo publicada).
 
@@ -98,6 +102,14 @@ def ejecutar(params: Parametros, vias: list[Via], corregir: bool = True, censo: 
 def reejecutar(res: Resultado, censo: Censo) -> Resultado:
     """La misma corrida con otra tabla del censo: misma grilla, misma semilla, mismas tiendas."""
     return _calcular(res.params, res.grilla, res.resumen_vias, res.corregido, censo)
+
+
+def con_otra_semilla(res: Resultado, semilla: int) -> Resultado:
+    """Otra ciudad simulada sobre la misma grilla y el mismo censo: otras tiendas, otras ventas, otro alquiler.
+
+    Lanza :class:`RedSinVenta` si con esa semilla una tienda propia cae donde no vive nadie a su alcance.
+    """
+    return _calcular(replace(res.params, semilla=semilla), res.grilla, res.resumen_vias, res.corregido, res.censo)
 
 
 def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: bool, censo: Censo | None) -> Resultado:
@@ -121,6 +133,11 @@ def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: b
     )
     n_propias = len(tiendas.propias)
     huff_propias = reparto.ventas[:n_propias]
+    if not np.all(huff_propias > 0):
+        raise RedSinVenta(
+            f"con la semilla {params.semilla} una tienda propia queda sin población a su alcance: Huff no le "
+            "asigna venta y no hay cociente que aprender; prueba con otra semilla"
+        )
     x_propias = atributos(tiendas.propias, huff_propias, grilla, poblacion, tiendas, son_propias=True)
     observadas = simular_ventas_observadas(
         huff_propias,
