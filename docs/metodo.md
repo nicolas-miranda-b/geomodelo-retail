@@ -4,8 +4,9 @@ Cómo calcula el geomodelo cada número, con las fórmulas y dónde está cada u
 valores son los de `Parametros`, `SupuestosCosto` y `SupuestosSensibilidad`
 (`src/geomodelo/config.py`) y las constantes de `src/geomodelo/simulacion.py`.
 
-**Real:** la red vial (OpenStreetMap). **Simulado, con semilla:** la población, el ingreso, las
-tiendas, las ventas y el alquiler. **Supuesto:** el local tipo, el margen bruto y el costo fijo. Los
+**Real:** la red vial (OpenStreetMap) y la población e índice de ingreso del Censo 2024 (paso 2; la
+ciudad simulada de la primera versión sigue disponible). **Simulado, con semilla:** las tiendas, las
+ventas y el alquiler. **Supuesto:** el local tipo, el margen bruto y el costo fijo. Los
 pasos 2 a 5 y 8 son el lugar donde, en un proyecto con un cliente, entran sus datos (ver el README).
 
 **Unidades:** montos en Bs al mes (horizonte mensual, local ya maduro); alquiler en Bs por m² al mes;
@@ -385,3 +386,134 @@ en varios miles, por la cuenta de cuántos valores entran y cuánto ruido traen)
 vigila: repite `make reproducir` forzando otras dos variantes de
 OpenBLAS (`OPENBLAS_CORETYPE`) y exige que `outputs/` y el README salgan iguales, y
 `tests/test_ventas.py` comprueba que un ruido de 10⁻¹³ en las entradas no cambia ninguna predicción.
+
+Las piezas que se sumaron después usan generadores aparte, derivados de la semilla, para no mover
+ninguna extracción anterior: `default_rng([semilla, 2])` para el ruido de la verdad de la simulación
+(paso 17), `[semilla, 3]` para los escenarios de la incertidumbre (paso 14) y `[semilla, 4]` para las
+permutaciones de la explicación (paso 16). La verdad se calcula con los atributos a precisión fija; las
+probabilidades, coberturas y montos se redondean antes de escribirse, y el plan de aperturas elige con
+márgenes redondeados a Bs y desempate por identificador H3.
+
+## 14. Incertidumbre (`incertidumbre.py`)
+
+**Intervalos jackknife+** (Barber, Candès, Ramdas y Tibshirani, 2021). La validación del paso 6 ya
+entrenó $n$ = 24 modelos $\hat\mu_{-i}$, cada uno sin la tienda $i$; su residuo en la tienda que no vio
+es $R_i = |r_i - \hat\mu_{-i}(x_i)|$. Para un candidato $k$, el intervalo de nivel $1-\alpha$ de la
+corrección (en logaritmo) es
+
+```math
+\Big[\, \hat q^{-}_{\alpha}\{\hat\mu_{-i}(x_k) - R_i\},\ \ \hat q^{+}_{1-\alpha}\{\hat\mu_{-i}(x_k) + R_i\} \,\Big]
+```
+
+con $\hat q^-_\alpha$ el $\lfloor \alpha(n+1) \rfloor$-ésimo menor valor y $\hat q^+_{1-\alpha}$ el
+$\lceil (1-\alpha)(n+1) \rceil$-ésimo menor. La venta nueva va de $V_k e^{\text{bajo}}$ a
+$V_k e^{\text{alto}}$; el margen, con la misma cuenta lineal del paso 8 (canibalización y alquiler fijos).
+Nivel: 90 %.
+
+- **Qué supone.** Que las tiendas y el candidato son intercambiables: que un local nuevo se parece a las
+  tiendas con que aprendió el modelo. No supone normalidad ni que el modelo esté bien especificado. La
+  garantía teórica es $1 - 2\alpha$; en la práctica suele dar cerca de $1 - \alpha$.
+- **Cómo se valida.** Contra la verdad de la simulación (paso 17): fracción de los hexágonos libres
+  cuya corrección verdadera cae en su intervalo, a niveles de 50 % a 95 %, en esta ciudad y en las
+  réplicas (paso 18). Línea base: el intervalo normal $\hat r_k \pm z_{1-\alpha/2}\, s$, con $s$ el
+  desvío de los residuos dejando una tienda fuera.
+- **Qué no hace.** No corrige el cambio de distribución entre tiendas y candidatos: si los candidatos
+  están donde no hay tiendas, los intervalos cubren menos de lo nominal (es lo que pasa aquí, y se
+  informa). No cubre la incertidumbre de la canibalización ni del alquiler.
+
+**Probabilidad de ganar.** Se sortean $B$ = 20.000 escenarios. En cada uno, un modelo dejando una
+tienda fuera $s$ al azar da la corrección de todos los sitios del ranking (el error del modelo, común a
+todos), y a cada sitio se le suma un residuo con signo $e_j = r_j - \hat\mu_{-j}(x_j)$ sorteado aparte (lo
+propio de cada local):
+
+```math
+\tilde r_k^{(b)} = \hat\mu_{-s_b}(x_k) + e_{j_{b,k}} \qquad
+M_k^{(b)} = m\big(V_k e^{\tilde r_k^{(b)}} - C_k\big) - a R_k - F
+```
+
+Se informa la fracción de escenarios en que cada sitio del ranking es el de mayor margen y en la que
+queda entre los tres primeros, los cuantiles de su margen y el **arrepentimiento esperado** del sitio
+1, $\mathbb{E}[\max_k M_k^{(b)} - M_1^{(b)}]$. La probabilidad se compara en las réplicas con la
+frecuencia con que el sitio 1 es de verdad el mejor del ranking.
+
+## 15. Varias aperturas (`aperturas.py`)
+
+Con $w_c = \sum_i f_i u_{ci}$ la utilidad de las tiendas propias ponderada por su factor observado, y
+$g_j = e^{\hat r_j}$ la corrección del modelo para un local nuevo en $j$, el margen que suma a la red un
+plan $S$ es
+
+```math
+\Pi(S) = m\left[\sum_c D_c \frac{w_c + \sum_{j \in S} g_j v_{cj}}{T_c + \sum_{j \in S} v_{cj}} - \sum_c D_c \frac{w_c}{T_c}\right] - \sum_{j \in S}\big(a R_j + F\big)
+```
+
+Con un solo sitio, $\Pi(\{k\}) = M_k$ exactamente (las pruebas lo comprueban); con varios, la
+canibalización entre los nuevos queda adentro.
+
+- **Greedy.** $S_0 = \varnothing$; en cada paso se agrega el hexágono libre que maximiza
+  $\Pi(S \cup \{k\}) - \Pi(S)$ (redondeado a Bs; empate, identificador H3), hasta 10 aperturas. La curva
+  de esos marginales dice cuántas aperturas siguen dejando margen.
+- **Óptimo exacto en una instancia chica.** Con los 30 mejores hexágonos por margen individual se
+  enumeran todos los planes de 1 a 4 locales ($\binom{30}{4}$ = 27.405) y se compara el mejor con el
+  greedy sobre esos mismos candidatos.
+- **Ingenuo.** Los $k$ primeros del ranking por margen: la suma de sus márgenes (lo que se cree leyendo
+  la tabla) contra $\Pi$ de ese plan.
+- **Qué no hace.** No reoptimiza las aperturas anteriores; la competencia no reacciona; la red de hoy no
+  cambia. Con la corrección verdadera (paso 17) en lugar de $g_j$ se informa lo que dejaría cada plan de
+  verdad.
+
+## 16. Explicación (`explicacion.py`)
+
+- **Importancia por permutación dejando una tienda fuera.** Para cada atributo se baraja su columna
+  entre las tiendas (30 permutaciones) y cada tienda se predice con el modelo que no la vio; la
+  importancia es el aumento medio del MAPE. Mide lo que el modelo usa para predecir tiendas nuevas. La
+  importancia por reducción de impureza del boosting, en cambio, se mide sobre las tiendas de
+  entrenamiento. Como la simulación solo usa tres atributos (vía troncal, ingreso del barrio y
+  competidores a 1 km), un atributo sin efecto que pesa es una correlación espuria.
+- **Dependencia parcial.** $\bar f(v) = \frac1n \sum_i \hat r(x_i \text{ con el atributo} = v)$ del
+  modelo final, contra el efecto que puso la simulación, centrados los dos en su media sobre las
+  tiendas. Se marca el rango de las tiendas: fuera de él el modelo extrapola. Con atributos
+  correlacionados, la dependencia parcial evalúa combinaciones que no existen; es una descripción del
+  modelo, no del mundo.
+- **Cascada del sitio 1.** En los hexágonos a 3 km o menos, después de abrir: gasto $\sum_c D_c$;
+  menos lo que se compra en la competencia, $\sum_c D_c \sum_{j \in \text{comp}} u_{cj}/(T_c + v_{ck})$;
+  menos la fuga, $\sum_c D_c\, \phi/(T_c + v_{ck})$; menos lo que sigue en las tiendas propias; igual a
+  $V_k$. Más la corrección del modelo, $V'_k - V_k$; menos la canibalización $C_k$; igual a $N_k$. Cada
+  paso es exacto.
+
+## 17. Contra la verdad de la simulación (`verdad.py`)
+
+Las ventas observadas salen de la regla del paso 5. Un local nuevo en $k$ vendería, con la misma regla,
+
+```math
+V_k^{\text{verdad}} = V_k \exp\!\big(\text{visibilidad}_k + \text{ingreso}_k + \text{saturación}_k + \epsilon_k\big),
+\qquad \epsilon_k \sim \mathcal{N}(0;\ 0{,}07)
+```
+
+con el ruido de un generador aparte. La canibalización verdadera es la del paso 7: en la ciudad simulada
+lo que pierde cada tienda propia es la pérdida de Huff por su factor observado. El margen verdadero es
+$M_k^{\text{verdad}} = m(V_k^{\text{verdad}} - C_k) - aR_k - F$.
+
+Se informan: el error de la venta nueva estimada por cada modelo (entrenado con las 24 tiendas) en los
+hexágonos libres con alguien al alcance, contra el error dejando una tienda fuera; el margen y el puesto
+verdaderos del sitio que elige cada método (el modelo elegido, cada modelo, la regla simple); y el
+**arrepentimiento**, $\max_{k \in \mathcal{L}} M_k^{\text{verdad}} - M_{\text{elegido}}^{\text{verdad}}$.
+
+**Qué no hace.** Mide si el método recupera una regla conocida, que el modelo podría aprender. No dice
+cómo le iría con ventas reales, donde la regla no se conoce y puede no estar entre los atributos.
+
+## 18. Réplicas (`replicas.py`)
+
+Todo el cálculo se repite con las semillas siguientes (`semilla + 1`, `+ 2`, ...) sobre la misma grilla
+y la misma población del censo: otras tiendas, otras ventas simuladas, otro alquiler, otra validación
+que puede elegir otro modelo. Si con una semilla una tienda propia no tiene venta de Huff, se salta a la
+siguiente (se informa cuántas se probaron). Por defecto, 30 ciudades (`--replicas N` para cambiarlo).
+
+En cada ciudad: el arrepentimiento de cada método (el modelo elegido por la validación, cada modelo
+fijo, el **conservador**, que elige el sitio de mayor margen en el extremo bajo de su intervalo, y la
+regla simple), si elige el mejor o uno de los tres mejores de verdad, la cobertura del intervalo
+jackknife+ al 90 % y la probabilidad estimada de que el sitio 1 sea el mejor del ranking contra si lo es.
+
+**Qué se probó y no sirvió.** Un dominio de aplicabilidad genérico (descartar candidatos lejos de toda
+tienda en el espacio de los 10 atributos estandarizados) no cambió la elección en la ciudad del README:
+el sitio 1 se parece a las tiendas en casi todo menos en el ingreso del barrio. Por eso no quedó en el
+código. La regla conservadora sí está, y la tabla de réplicas dice si sirve.

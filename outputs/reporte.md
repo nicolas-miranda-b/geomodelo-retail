@@ -14,6 +14,8 @@ Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya ma
 
 **Qué dato de campo cambiaría la decisión.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
 
+**Cuánto creerle.** La venta nueva del sitio 1 está, con un 90 % de confianza nominal, entre Bs 5,88 y 9,17 millones al mes (jackknife+), y su margen entre Bs 750.442 y Bs 1.475.663. En 20.000 escenarios es el mejor de los 10 sitios del ranking en el 41 % y queda entre los 3 primeros en el 78 %: es la mejor apuesta, no una certeza. Repetida en 30 ciudades simuladas y medida contra la verdad de la simulación, la decisión del modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio; la regla simple, Bs 808.721 (ver «Contra la verdad de la simulación»). **En esta ciudad, el sitio 1 sale mal**: según la regla de la simulación vendería un 23 % menos que lo estimado y dejaría Bs 671.392 al mes (puesto 27 de 474 hexágonos libres). Es más que la caída de 5,4 % que cambiaría la decisión: el dato de campo de arriba es justo el que habría evitado el error.
+
 **Los 3 mejores sitios por margen, lado a lado:**
 
 |  | Sitio 1 | Sitio 2 | Sitio 3 |
@@ -155,6 +157,141 @@ Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escen
 
 **El quiebre más cercano.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
 
+## Incertidumbre de la recomendación
+
+Intervalos de predicción **jackknife+** al 90 % con los 24 modelos de la validación dejando una tienda fuera, y 20.000 escenarios para la probabilidad de que cada sitio del ranking sea el mejor. Canibalización y alquiler fijos. Bs al mes.
+
+| # | Zona | Venta nueva | Intervalo de 90 % | Margen | Intervalo de 90 % | El mejor | Entre los 3 mejores |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | Noreste, a 8,6 km del centro | Bs 7.167.094 | Bs 5,88 a 9,17 millones | Bs 1.034.158 | Bs 750.442 a Bs 1.475.663 | 41 % | 78 % |
+| 2 | Sur, a 9,8 km del centro | Bs 5.790.438 | Bs 4,76 a 7,41 millones | Bs 949.631 | Bs 722.028 a Bs 1.306.818 | 15 % | 56 % |
+| 3 | Noreste, a 7,9 km del centro | Bs 5.835.905 | Bs 4,77 a 7,56 millones | Bs 915.072 | Bs 679.960 a Bs 1.294.078 | 11 % | 45 % |
+| 4 | Noreste, a 6,3 km del centro | Bs 5.348.876 | Bs 4,46 a 6,62 millones | Bs 881.860 | Bs 686.009 a Bs 1.162.317 | 7 % | 32 % |
+| 5 | Sur, a 8,2 km del centro | Bs 6.478.536 | Bs 5,39 a 8,01 millones | Bs 839.680 | Bs 600.957 a Bs 1.177.125 | 5 % | 19 % |
+| 6 | Noreste, a 9,5 km del centro | Bs 6.987.546 | Bs 5,73 a 8,84 millones | Bs 833.061 | Bs 557.024 a Bs 1.241.121 | 6 % | 21 % |
+| 7 | Norte, a 6,9 km del centro | Bs 5.773.863 | Bs 4,69 a 7,48 millones | Bs 822.040 | Bs 582.867 a Bs 1.196.393 | 4 % | 15 % |
+| 8 | Noreste, a 9,5 km del centro | Bs 5.129.851 | Bs 4,21 a 6,68 millones | Bs 812.190 | Bs 609.812 a Bs 1.153.683 | 3 % | 11 % |
+| 9 | Noreste, a 7,0 km del centro | Bs 5.984.013 | Bs 4,94 a 7,72 millones | Bs 794.907 | Bs 564.529 a Bs 1.175.758 | 4 % | 13 % |
+| 10 | Noreste, a 10,2 km del centro | Bs 5.538.300 | Bs 4,58 a 7,15 millones | Bs 785.796 | Bs 574.469 a Bs 1.140.963 | 3 % | 9 % |
+
+Elegir el sitio 1 deja de ganar, en promedio sobre los escenarios, **Bs 107.369 al mes** frente al mejor sitio de cada escenario (arrepentimiento esperado): es lo que valdría saber la venta de antemano, el techo de lo que conviene gastar en estudios de campo de estos sitios.
+
+**Calibración fuera de muestra.** Fracción de los 474 hexágonos libres cuya venta verdadera (la de la simulación) cae dentro de su intervalo, contra un intervalo normal con el desvío de los residuos dejando una tienda fuera (línea base):
+
+| Nivel nominal | Jackknife+ | Ancho mediano | Normal (línea base) | Ancho mediano |
+|---:|---:|---:|---:|---:|
+| 50 % | 26 % | 12 % de la venta | 30 % | 14 % de la venta |
+| 60 % | 32 % | 15 % de la venta | 37 % | 17 % de la venta |
+| 70 % | 43 % | 20 % de la venta | 46 % | 21 % de la venta |
+| 80 % | 53 % | 25 % de la venta | 55 % | 26 % de la venta |
+| 90 % | 76 % | 41 % de la venta | 65 % | 34 % de la venta |
+| 95 % | 84 % | 57 % de la venta | 72 % | 40 % de la venta |
+
+Al 90 % nominal, jackknife+ cubre 76 % en esta ciudad y 86 % en promedio de 30 ciudades simuladas (entre 62 % y 100 %); el intervalo normal, 65 % en esta ciudad. **Los intervalos cubren menos de lo que dicen.** La garantía de jackknife+ supone que un local nuevo se parece a las tiendas con que aprende el modelo, y muchos candidatos están en barrios donde la cadena no tiene tiendas (ver «Por qué el modelo estima lo que estima»): ahí el error es sistemático, no ruido.
+
+## Varias aperturas a la vez
+
+El ranking son alternativas. Si se abren varios locales, se quitan venta entre ellos: abrir los 10 primeros del ranking deja **Bs 2.698.345 al mes**, no los Bs 8.668.395 que suman sus márgenes en la tabla. El **plan conjunto** (greedy: cada apertura se elige con las anteriores ya abiertas, recalculando Huff con la red ampliada) deja **Bs 5.172.432**. De sus 10 aperturas, 10 suman margen.
+
+| Aperturas | Suma de la tabla (lo que se cree) | Los primeros del ranking, juntos | Plan conjunto (greedy) | Plan conjunto, verdad de la simulación |
+|---:|---:|---:|---:|---:|
+| 1 | Bs 1.034.158 | Bs 1.034.158 | **Bs 1.034.158** | Bs 671.392 |
+| 2 | Bs 1.983.789 | Bs 1.983.789 | **Bs 1.983.789** | Bs 1.413.317 |
+| 3 | Bs 2.898.861 | Bs 2.125.353 | **Bs 2.805.829** | Bs 2.374.889 |
+| 4 | Bs 3.780.721 | Bs 2.310.498 | **Bs 3.310.431** | Bs 2.692.756 |
+| 5 | Bs 4.620.401 | Bs 2.590.925 | **Bs 3.724.969** | Bs 3.142.764 |
+| 6 | Bs 5.453.462 | Bs 2.572.518 | **Bs 4.089.843** | Bs 3.584.081 |
+| 7 | Bs 6.275.502 | Bs 3.257.260 | **Bs 4.398.332** | Bs 3.748.012 |
+| 8 | Bs 7.087.692 | Bs 3.076.480 | **Bs 4.680.864** | Bs 3.960.700 |
+| 9 | Bs 7.882.599 | Bs 2.915.788 | **Bs 4.956.222** | Bs 4.292.040 |
+| 10 | Bs 8.668.395 | Bs 2.698.345 | **Bs 5.172.432** | Bs 4.491.369 |
+
+**El plan, en orden** (margen que suma cada apertura con las anteriores ya abiertas):
+
+| # | Zona | Puesto en el ranking individual | Margen si se abriera solo | Margen que suma en el plan |
+|---:|---|---:|---:|---:|
+| 1 | Noreste, a 8,6 km del centro | 1 | Bs 1.034.158 | Bs 1.034.158 |
+| 2 | Sur, a 9,8 km del centro | 2 | Bs 949.631 | Bs 949.631 |
+| 3 | Norte, a 6,9 km del centro | 7 | Bs 822.040 | Bs 822.040 |
+| 4 | Sureste, a 9,7 km del centro | — | Bs 504.602 | Bs 504.602 |
+| 5 | Sur, a 8,5 km del centro | — | Bs 552.323 | Bs 414.538 |
+| 6 | Noreste, a 6,5 km del centro | — | Bs 800.892 | Bs 364.874 |
+| 7 | Suroeste, a 9,9 km del centro | — | Bs 308.489 | Bs 308.489 |
+| 8 | Norte, a 9,7 km del centro | — | Bs 616.387 | Bs 282.532 |
+| 9 | Sur, a 7,4 km del centro | — | Bs 641.371 | Bs 275.358 |
+| 10 | Este, a 6,7 km del centro | — | Bs 450.238 | Bs 216.210 |
+
+**Greedy contra el óptimo exacto.** En una instancia chica (los 30 mejores hexágonos por margen individual) se enumeran todos los planes y se compara el mejor con el greedy sobre los mismos candidatos:
+
+| Aperturas | Planes enumerados | Greedy | Óptimo | Brecha |
+|---:|---:|---:|---:|---:|
+| 1 | 30 | Bs 1.034.158 | Bs 1.034.158 | 0 |
+| 2 | 435 | Bs 1.983.789 | Bs 1.983.789 | 0 |
+| 3 | 4.060 | Bs 2.805.829 | Bs 2.805.829 | 0 |
+| 4 | 27.405 | Bs 3.170.703 | Bs 3.194.274 | 0,7 % |
+
+El greedy no es óptimo siempre: con 4 aperturas queda a Bs 23.571 al mes del mejor plan de la instancia (0,7 %). Sobre todos los hexágonos, el greedy de 4 aperturas deja Bs 3.310.431: más que el óptimo de la instancia, porque el mejor complemento de un plan no tiene por qué estar entre los mejores sitios solos.
+
+## Por qué el modelo estima lo que estima
+
+**Importancia por permutación dejando una tienda fuera** (cuánto sube el MAPE de 7,3 % al barajar cada atributo entre las tiendas, con los modelos que no vieron cada tienda), contra la importancia por reducción de impureza del boosting (medida sobre las mismas tiendas de entrenamiento):
+
+| Atributo | Sube el MAPE | Impureza | ¿Tiene efecto en la simulación? |
+|---|---:|---:|:-:|
+| `troncal_km` | +3,2 pp (± 1,4) | 0,39 | sí |
+| `ingreso_1500m` | +1,8 pp (± 0,8) | 0,20 | sí |
+| `dist_centro_km` | +1,1 pp (± 0,5) | 0,08 | no |
+| `competidores_1km` | +0,9 pp (± 0,4) | 0,07 | sí |
+| `competidores_3km` | +0,7 pp (± 0,3) | 0,04 | no |
+| `primaria_km` | +0,7 pp (± 0,4) | 0,06 | no |
+| `poblacion_1500m` | +0,2 pp (± 0,4) | 0,06 | no |
+| `log_venta_huff` | −0,0 pp (± 0,1) | 0,06 | no |
+| `propias_2km` | −0,2 pp (± 0,1) | 0,02 | no |
+| `demanda_3km` | −0,2 pp (± 0,2) | 0,03 | no |
+
+De los tres atributos que más pesan con tiendas que el modelo no vio, `troncal_km` y `ingreso_1500m` son efectos de la simulación; pero `dist_centro_km`, que no tiene ninguno, sube el MAPE 1,1 puntos: con 24 tiendas, una correlación espuria que el modelo usa.
+
+**Dependencia parcial.** De las 24 tiendas, 2 están en barrios con índice de ingreso menor que 2,5, contra 186 de los 474 hexágonos libres. Con el índice en 1,0, el modelo sobreestima la venta en 38 % frente a la regla de la simulación: donde no hay tiendas, extrapola plano lo que vio en las de ingreso más bajo. 3 de los 3 sitios comparados están en esa zona (ver «Contra la verdad de la simulación»).
+
+**Cascada del sitio 1.** A 3 km del sitio 1 se gastan Bs 13,93 millones al mes en la categoría. Con el local abierto, Bs 2,59 millones se compran en la competencia, Bs 2,81 millones se fugan a otros canales y Bs 1,47 millones siguen en las tiendas propias: el local nuevo se queda con Bs 7,06 millones (Huff). El modelo de ventas le suma Bs 0,11 millones (venta nueva: Bs 7,17 millones) y la canibalización le resta Bs 1,20 millones: venta neta, **Bs 5,97 millones**.
+
+## Contra la verdad de la simulación
+
+> La «verdad» es la regla con que la simulación genera las ventas: mide si el método recupera una regla conocida, no dice nada sobre el mercado de Santa Cruz.
+
+**Error fuera de muestra.** Venta nueva estimada por cada modelo (entrenado con todas las tiendas) contra la verdadera, en los 461 hexágonos libres con alguien al alcance:
+
+| Modelo | MAPE en hexágonos libres | Sesgo | MAPE dejando una tienda fuera |
+|---|---:|---:|---:|
+| Solo gravedad (Huff calibrado) | 19,8 % | +12,7 % | 11,1 % |
+| Huff + Ridge (línea base) | 20,0 % | +13,5 % | 12,6 % |
+| Huff + gradient boosting | 14,7 % | +7,9 % | 7,3 % |
+
+El error del modelo elegido en locales que no existen es 2,0 veces el que promete la validación dejando una tienda fuera, y con sesgo hacia arriba: las tiendas no son una muestra de la ciudad (están más cerca del centro y en barrios de más ingreso) y la validación solo mide dentro de ese rango.
+
+**El sitio 1, de verdad.** Estimado: Bs 1.034.158 al mes de margen. Verdadero: Bs 671.392 (venta nueva de Bs 5.518.159 en vez de Bs 7.167.094): queda **27.º** entre los 474 hexágonos libres. El mejor de verdad (Sur, a 8,2 km del centro, el sitio 5 del ranking) deja Bs 1.207.161.
+
+| Quién elige | Sitio | Margen verdadero | Puesto verdadero | Deja de ganar |
+|---|---|---:|---:|---:|
+| Modelo elegido por la validación | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
+| Solo gravedad (Huff calibrado) | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
+| Huff + Ridge | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
+| Huff + gradient boosting | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
+| Regla simple | Sureste, a 8,4 km del centro | Bs 91.376 | 187 | Bs 1.115.785 |
+
+**Réplicas.** Una ciudad es un solo sorteo. En 30 ciudades simuladas más (otras semillas: otras tiendas, otras ventas, otro alquiler, otra validación; la misma población del censo), lo que deja de ganar cada método frente al mejor hexágono libre de verdad, en Bs al mes:
+
+| Método | Mediana | Media | Percentil 90 | % del mejor margen | Elige el mejor | Entre los 3 mejores |
+|---|---:|---:|---:|---:|---:|---:|
+| **Modelo elegido por la validación** | Bs 108.293 | Bs 171.253 | Bs 446.238 | 12 % | 8 de 30 | 17 de 30 |
+| Solo gravedad (Huff calibrado) | Bs 297.457 | Bs 320.534 | Bs 567.974 | 22 % | 2 de 30 | 9 de 30 |
+| Huff + Ridge | Bs 244.683 | Bs 228.781 | Bs 470.551 | 16 % | 6 de 30 | 12 de 30 |
+| Huff + gradient boosting | Bs 127.100 | Bs 146.194 | Bs 300.435 | 10 % | 9 de 30 | 17 de 30 |
+| Conservador (extremo bajo del intervalo) | Bs 159.805 | Bs 210.630 | Bs 479.446 | 15 % | 6 de 30 | 13 de 30 |
+| Regla simple | Bs 808.721 | Bs 920.341 | Bs 1.276.893 | 60 % | 0 de 30 | 0 de 30 |
+
+La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 0. La probabilidad estimada de que el sitio 1 sea el mejor del ranking promedia 50 %; de verdad lo es en 50 % de las ciudades. Elegir el modelo con la validación de 24 tiendas tiene su costo: usar siempre el boosting deja de ganar en promedio Bs 146.194 al mes, contra Bs 171.253 eligiendo. Elegir por el extremo bajo del intervalo (conservador) no mejora: deja de ganar más que el modelo (Bs 159.805 de mediana contra Bs 108.293).
+
 ## Red vial (dato real)
 
 3.935 vías de OpenStreetMap (100 km troncal, 106 km primaria, 378 km secundaria, 393 km terciaria).
@@ -179,4 +316,20 @@ Error absoluto medio del modelo elegido: Bs 227.206 al mes por tienda.
 ![De la venta al margen de contribución en los tres mejores sitios](../docs/img/comparacion.png)
 
 ![Sensibilidad del margen del sitio 1 y de su ventaja sobre el 2](../docs/img/sensibilidad.png)
+
+![Margen de los sitios del ranking con su incertidumbre](../docs/img/incertidumbre.png)
+
+![Calibración fuera de muestra de los intervalos y de la venta estimada](../docs/img/calibracion.png)
+
+![Varias aperturas: plan conjunto contra los primeros del ranking](../docs/img/aperturas.png)
+
+![Plan de aperturas sobre el mapa de canibalización](../docs/img/mapa_aperturas.png)
+
+![Del gasto al alcance del sitio 1 a su venta neta](../docs/img/cascada.png)
+
+![Importancia de cada atributo con tiendas que el modelo no vio](../docs/img/explicacion.png)
+
+![Dependencia parcial del modelo contra el efecto de la simulación](../docs/img/dependencia.png)
+
+![La decisión repetida en otras ciudades simuladas](../docs/img/replicas.png)
 
