@@ -324,7 +324,7 @@ def figura_calibracion(res: Resultado, an: Analisis, ruta: Path) -> None:
     _encabezado(
         figura,
         "¿Dicen la verdad los intervalos y la venta estimada en locales que no existen?",
-        f"Contra la verdad de la simulación en {miles(len(candidatos))} hexágonos libres. "
+        "Contra la verdad de la simulación en los hexágonos libres. "
         f"{NOMBRE_MODELO[elegido]}: sesgo {pct(error.sesgo, signo=True)}; los puntos claros son barrios de "
         "ingreso bajo.",
     )
@@ -661,8 +661,8 @@ def figura_replicas(res: Resultado, an: Analisis, ruta: Path) -> None:
     _encabezado(
         figura,
         titulo,
-        "Cada punto es una ciudad con otras tiendas, otras ventas y otro alquiler (otra semilla), sobre la misma "
-        "población del censo. La raya y la cifra de la derecha son la mediana.",
+        "Cada punto es una ciudad con otras tiendas, ventas y alquiler (otra semilla) y la misma población del censo. "
+        "Raya y cifra: la mediana.",
         y=1 - 0.42 / alto,
     )
     _pie(figura, aviso(res), AVISO_COSTOS)
