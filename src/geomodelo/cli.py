@@ -1,7 +1,9 @@
-"""Línea de comandos: ``python -m geomodelo {build,report,export-web}``.
+"""Línea de comandos: ``python -m geomodelo {build,report,export-web,reproducir}``.
 
-Cada subcomando corre el cálculo completo (unos segundos, determinista con la semilla)
-y escribe sus archivos, así ninguno depende de salidas viejas de otro.
+Cada subcomando corre el cálculo completo (determinista con la semilla) y escribe sus
+archivos, así ninguno depende de salidas viejas de otro. ``reproducir`` hace los tres con un
+solo cálculo: es lo que corre ``make reproducir`` (las réplicas en otras ciudades simuladas
+son lo que más tarda, y así se calculan una vez).
 """
 
 from __future__ import annotations
@@ -9,13 +11,14 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from geomodelo import __version__, config
 from geomodelo.censo import cargar_censo
 from geomodelo.config import Parametros, escenario_chico
-from geomodelo.decision import decidir
+from geomodelo.decision import Decision, decidir
 from geomodelo.formato import bs, millones, pct
 from geomodelo.geo import zona
 from geomodelo.pipeline import Resultado, ejecutar
@@ -37,6 +40,11 @@ def _argumentos() -> argparse.ArgumentParser:
         help="población e ingreso: Censo 2024 del INE (censo-h3-bolivia) o la ciudad simulada (%(default)s)",
     )
     comun.add_argument("--censo", type=Path, default=config.RUTA_CENSO, help="censo por hexágono (%(default)s)")
+    comun.add_argument(
+        "--replicas",
+        type=int,
+        help="ciudades simuladas en que se repite la decisión (por defecto 20; 3 con --rapido)",
+    )
     comun.add_argument(
         "--rapido",
         action="store_true",
@@ -68,6 +76,13 @@ def _argumentos() -> argparse.ArgumentParser:
         "(por defecto, la muestra incluida en el paquete)",
     )
     web.add_argument("--solo-huff", action="store_true", help="sin el modelo de ventas: idéntico a la demo publicada")
+
+    todo = sub.add_parser("reproducir", parents=[comun], help="build + report + export-web con un solo cálculo")
+    todo.add_argument("--salidas", type=Path, default=config.DIR_SALIDAS, help="carpeta de salida (%(default)s)")
+    todo.add_argument("--figuras", type=Path, default=config.DIR_FIGURAS, help="carpeta de figuras (%(default)s)")
+    todo.add_argument("--readme", type=Path, default=Path("README.md"), help="README con los bloques de cifras")
+    todo.add_argument("--destino", type=Path, default=config.DIR_WEB, help="carpeta del JSON de la página")
+    todo.add_argument("--referencia", type=Path, help="carpeta con los archivos publicados de la página")
     return parser
 
 
@@ -76,6 +91,8 @@ def _correr(args: argparse.Namespace, corregir: bool = True) -> tuple[Resultado,
         params = escenario_chico(args.semilla, args.poblacion)
     else:
         params = Parametros(semilla=args.semilla, poblacion=args.poblacion)
+    if args.replicas is not None:
+        params = replace(params, analisis=replace(params.analisis, replicas=args.replicas))
     vias = cargar_vias(args.vias)
     censo = cargar_censo(args.censo) if args.poblacion == "censo" else None
     inicio = time.perf_counter()
@@ -100,16 +117,30 @@ def _correr(args: argparse.Namespace, corregir: bool = True) -> tuple[Resultado,
     return res, vias
 
 
-def build(args: argparse.Namespace) -> int:
-    res, _ = _correr(args)
-    for ruta in escribir_salidas(res, args.salidas, decidir(res)):
+def build(args: argparse.Namespace, calculo: tuple[Resultado, Decision] | None = None) -> int:
+    res, dec = calculo or _decidir(args)
+    for ruta in escribir_salidas(res, args.salidas, dec):
         print(f"  {ruta}")
     return 0
 
 
-def report(args: argparse.Namespace) -> int:
-    res, vias = _correr(args)
+def _decidir(args: argparse.Namespace) -> tuple[Resultado, Decision]:
+    res, _ = _correr(args)
+    inicio = time.perf_counter()
     dec = decidir(res)
+    if dec.analisis is not None:
+        an = dec.analisis
+        print(
+            f"  Decisión y análisis ({time.perf_counter() - inicio:.1f} s): el sitio 1 es el mejor del ranking en "
+            f"{pct(an.incertidumbre.prob_primero[0], 0)} de los escenarios; réplicas en "
+            f"{len(an.replicas.ciudades)} ciudades simuladas."
+        )
+    return res, dec
+
+
+def report(args: argparse.Namespace, calculo: tuple[Resultado, Decision] | None = None) -> int:
+    res, dec = calculo or _decidir(args)
+    vias = cargar_vias(args.vias)
     figuras = escribir_figuras(res, vias, args.figuras, dec)
     args.salidas.mkdir(parents=True, exist_ok=True)
     ruta_md = args.salidas / "reporte.md"
@@ -124,9 +155,13 @@ def report(args: argparse.Namespace) -> int:
     return 0
 
 
-def export_web(args: argparse.Namespace) -> int:
-    res, vias = _correr(args, corregir=not args.solo_huff)
-    contenido = exportar(res, vias, args.destino)
+def export_web(args: argparse.Namespace, calculo: tuple[Resultado, Decision] | None = None) -> int:
+    if calculo is None:
+        res, vias = _correr(args, corregir=not args.solo_huff)
+        dec = decidir(res) if res.corregido else None
+    else:
+        (res, dec), vias = calculo, cargar_vias(args.vias)
+    contenido = exportar(res, vias, args.destino, dec)
     referencia = leer_referencia(args.referencia) if args.referencia else referencia_incluida()
     origen = args.referencia or "la muestra incluida en el paquete"
     for nombre in contenido:
@@ -143,7 +178,23 @@ def export_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def reproducir(args: argparse.Namespace) -> int:
+    """build + report + export-web sobre un solo cálculo (el de ``make reproducir``)."""
+    calculo = _decidir(args)
+    args.solo_huff = False
+    for paso in (build, report, export_web):
+        codigo = paso(args, calculo)
+        if codigo:
+            return codigo
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _argumentos().parse_args(argv)
-    comandos = {"build": build, "report": report, "export-web": export_web}
+    comandos: dict[str, Callable[[argparse.Namespace], int]] = {
+        "build": build,
+        "report": report,
+        "export-web": export_web,
+        "reproducir": reproducir,
+    }
     return comandos[args.comando](args)

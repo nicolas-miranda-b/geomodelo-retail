@@ -6,7 +6,7 @@ PY := $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python)
 help:
 	@echo "make instalar    entorno de desarrollo (pip install -e '.[dev]')"
 	@echo "make check       ruff check, ruff format --check, mypy estricto y pytest"
-	@echo "make reproducir  build + report + export-web: las cifras y figuras del README"
+	@echo "make reproducir  build + report + export-web con un solo cálculo: las cifras y figuras del README"
 	@echo "make formatear   aplica ruff format y las correcciones automáticas de ruff"
 
 instalar:
@@ -30,7 +30,8 @@ formatear:
 	$(PY) -m ruff format src tests
 	$(PY) -m ruff check --fix src tests
 
-reproducir: build report export-web
+reproducir:
+	$(PY) -m geomodelo reproducir
 
 build:
 	$(PY) -m geomodelo build
