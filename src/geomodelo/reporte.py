@@ -7,6 +7,8 @@
 * ``docs/img/validacion.png``: venta observada contra predicha, dejando cada tienda fuera;
 * ``docs/img/comparacion.png``: de la venta al margen de contribución, en los tres mejores sitios;
 * ``docs/img/sensibilidad.png``: tornado del margen del sitio 1 y de su ventaja sobre el 2;
+* las figuras del análisis (``figuras_analisis.py``): incertidumbre, calibración, aperturas, mapa del
+  plan, cascada, importancia, dependencia parcial y réplicas;
 * ``outputs/reporte.md``: las cifras, en tablas;
 * los bloques de cifras del ``README.md`` (entre las marcas ``<!-- cifras... -->``).
 
@@ -45,7 +47,16 @@ from geomodelo.geo import zona
 from geomodelo.grilla import contorno
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
-from geomodelo.salidas import AVISO_COSTOS, aviso, cambio_margen, mismos_sitios
+from geomodelo.reporte_analisis import (
+    bloque_aperturas,
+    bloque_explicacion,
+    bloque_incertidumbre,
+    bloque_tecnicas,
+    bloque_verdad,
+    frase_ingles,
+    parrafo_recomendacion,
+)
+from geomodelo.salidas import AVISO_COSTOS, AVISO_VERDAD, aviso, cambio_margen, mismos_sitios
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR, Escenario, Quiebre
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO
 from geomodelo.vias import Via
@@ -63,7 +74,20 @@ MAPA_COLOR = LinearSegmentedColormap.from_list("secuencial_azul", RAMPA)
 MARCA_INICIO, MARCA_FIN = "<!-- cifras:inicio -->", "<!-- cifras:fin -->"
 FIGURAS = ("demanda.png", "venta_neta.png", "validacion.png", "comparacion.png", "sensibilidad.png")
 # Bloques del README: el principal (la recomendación) y uno por sección con cifras.
-BLOQUES = ("", "ingles", "datos", "cobertura", "linea-base", "validacion", "sensibilidad")
+BLOQUES = (
+    "",
+    "ingles",
+    "datos",
+    "cobertura",
+    "linea-base",
+    "validacion",
+    "sensibilidad",
+    "incertidumbre",
+    "aperturas",
+    "explicacion",
+    "verdad",
+    "tecnicas",
+)
 RUMBOS_EN = {
     "norte": "north",
     "noreste": "north-east",
@@ -581,7 +605,9 @@ def escribir_figuras(res: Resultado, vias: list[Via], directorio: Path, dec: Dec
     figura_validacion(res, rutas[2])
     figura_comparacion(res, dec, rutas[3])
     figura_sensibilidad(res, dec, rutas[4])
-    return rutas
+    from geomodelo.figuras_analisis import escribir_figuras_analisis  # importa este módulo: va aquí adentro
+
+    return rutas + escribir_figuras_analisis(res, dec, directorio)
 
 
 # --------------------------------------------------------------------------- #
@@ -682,6 +708,7 @@ def bloque_recomendacion(res: Resultado, dec: Decision) -> str:
         "",
         f"**Qué dato de campo cambiaría la decisión.** {comp.dato_campo}",
         "",
+        *([parrafo, ""] if (parrafo := parrafo_recomendacion(res, dec)) else []),
         f"**Los {len(comp.fichas)} mejores sitios por margen, lado a lado:**",
         "",
         tabla_comparacion(dec),
@@ -1065,6 +1092,8 @@ def bloque_ingles(res: Resultado, dec: Decision) -> str:
             f"closer than {base.distancia_minima_km:.1f} km) picks a site ranked {base.puesto_regla} of {base.libres} "
             f"and leaves {_bs_en(base.perdida_mes)} per month on the table."
         )
+    if frase := frase_ingles(res, dec):
+        lineas.append(frase)
     return " ".join(lineas)
 
 
@@ -1081,6 +1110,11 @@ def bloques(res: Resultado, dec: Decision) -> dict[str, str]:
         "linea-base": bloque_linea_base(res, dec),
         "validacion": bloque_validacion(res),
         "sensibilidad": bloque_sensibilidad(res, dec),
+        "incertidumbre": bloque_incertidumbre(res, dec),
+        "aperturas": bloque_aperturas(res, dec),
+        "explicacion": bloque_explicacion(res, dec),
+        "verdad": bloque_verdad(res, dec),
+        "tecnicas": bloque_tecnicas(res, dec),
     }
     return {nombre: contenido[nombre] for nombre in BLOQUES}
 
@@ -1128,6 +1162,24 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
         "",
         contenido["sensibilidad"],
         "",
+        "## Incertidumbre de la recomendación",
+        "",
+        contenido["incertidumbre"],
+        "",
+        "## Varias aperturas a la vez",
+        "",
+        contenido["aperturas"],
+        "",
+        "## Por qué el modelo estima lo que estima",
+        "",
+        contenido["explicacion"],
+        "",
+        "## Contra la verdad de la simulación",
+        "",
+        f"> {AVISO_VERDAD}",
+        "",
+        contenido["verdad"],
+        "",
         "## Red vial (dato real)",
         "",
         f"{miles(via['vias'])} vías de OpenStreetMap ({detalle_vias}).",
@@ -1147,12 +1199,15 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
         "## Figuras",
         "",
     ]
+    from geomodelo.figuras_analisis import TITULOS_ANALISIS  # importa este módulo: va aquí adentro
+
     titulos = {
         "demanda.png": "Demanda mensual por hexágono",
         "venta_neta.png": "Venta neta de un local nuevo y los 10 mejores sitios por margen",
         "validacion.png": "Validación dejando una tienda fuera",
         "comparacion.png": "De la venta al margen de contribución en los tres mejores sitios",
         "sensibilidad.png": "Sensibilidad del margen del sitio 1 y de su ventaja sobre el 2",
+        **TITULOS_ANALISIS,
     }
     for ruta in figuras:
         lineas += [f"![{titulos[ruta.name]}]({raiz_figuras}/{ruta.name})", ""]

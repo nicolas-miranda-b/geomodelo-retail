@@ -11,6 +11,7 @@ import pytest
 from geomodelo import aperturas, explicacion, incertidumbre, verdad
 from geomodelo.cli import main
 from geomodelo.decision import Decision
+from geomodelo.figuras_analisis import FIGURAS_ANALISIS
 from geomodelo.pipeline import Resultado
 from geomodelo.simulacion import efectos_ventas
 from geomodelo.ventas import a_precision_fija, columna
@@ -168,7 +169,11 @@ def test_reproducir_escribe_todo_con_un_calculo(tmp_path: Path, ruta_vias: Path)
     assert set(analisis) >= {"incertidumbre", "verdad", "aperturas", "explicacion", "replicas"}
     web = json.loads((tmp_path / "web" / "geomodelo.json").read_text(encoding="utf-8"))
     assert web["incertidumbre"]["sitios"][0]["h"] == web["comparacion"]["ranking"][0]
-    assert (tmp_path / "img" / "comparacion.png").exists()
+    for nombre in ("comparacion.png", *FIGURAS_ANALISIS):
+        assert (tmp_path / "img" / nombre).read_bytes()[1:4] == b"PNG", nombre
+    texto = (tmp_path / "out" / "reporte.md").read_text(encoding="utf-8")
+    assert "Cuánto creerle" in texto  # el párrafo de la incertidumbre va en la recomendación
+    assert "## Contra la verdad de la simulación" in texto
     # Lo mismo que los comandos por separado.
     assert main(["build", "--rapido", "--vias", str(ruta_vias), "--salidas", str(tmp_path / "solo")]) == 0
     for nombre in ("analisis.json", "decision.json", "incertidumbre.csv"):
