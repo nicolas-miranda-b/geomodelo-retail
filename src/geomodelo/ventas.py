@@ -199,6 +199,9 @@ class Validacion:
     venta_huff: NDArray[np.float64]
     predicciones: dict[str, NDArray[np.float64]]
     metricas: dict[str, Metricas]
+    # Por modelo, el ajustado sin cada tienda (en el orden de las tiendas). Los usan los intervalos de
+    # ``incertidumbre.py`` y la importancia por permutación de ``explicacion.py``: no se reentrena nada.
+    modelos_fuera: dict[str, tuple[ModeloVentas, ...]] = field(default_factory=dict)
 
     @property
     def elegido(self) -> str:
@@ -215,14 +218,27 @@ def validar_dejando_una_fuera(
         raise ValueError("atributos, venta de Huff y venta observada tienen que tener una fila por tienda")
     y = np.log(observada / venta_huff)
     predicciones = {m: np.empty(n) for m in MODELOS}
+    ajustados: dict[str, list[ModeloVentas]] = {m: [] for m in MODELOS}
     for fuera in range(n):
         dentro = np.arange(n) != fuera
         for nombre in MODELOS:
             modelo = ModeloVentas(nombre, semilla).ajustar(x[dentro], y[dentro])
             correccion = modelo.predecir_log(x[[fuera]])[0]
             predicciones[nombre][fuera] = venta_huff[fuera] * np.exp(correccion)
+            ajustados[nombre].append(modelo)
     metricas = {m: Metricas.calcular(observada, predicciones[m]) for m in MODELOS}
-    return Validacion(observada=observada, venta_huff=venta_huff, predicciones=predicciones, metricas=metricas)
+    return Validacion(
+        observada=observada,
+        venta_huff=venta_huff,
+        predicciones=predicciones,
+        metricas=metricas,
+        modelos_fuera={m: tuple(lista) for m, lista in ajustados.items()},
+    )
+
+
+def objetivo(observada: NDArray[np.float64], venta_huff: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Lo que aprenden los modelos, como lo ven: ``log(venta observada / venta de Huff)`` a precisión fija."""
+    return np.asarray(np.round(np.log(observada / venta_huff), DECIMALES_OBJETIVO), dtype=np.float64)
 
 
 def ajustar_final(

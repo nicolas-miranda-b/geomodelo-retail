@@ -18,8 +18,11 @@ from geomodelo.web import (
 
 CLAVES = {"centro", "resolucion", "hexagonos", "propias", "competencia", "mejores", "resumen"}
 CLAVES_HEXAGONO = {"h", "pob", "ing", "dem", "comp", "venta", "canibal", "neta", "afecta"}
-NUEVAS = {"comparacion", "sensibilidad", "linea_base", "validacion", "cobertura"}
-NUEVAS_HEXAGONO = {"alquiler", "margen", "cob"}
+NUEVAS = {
+    "comparacion", "sensibilidad", "linea_base", "validacion", "cobertura",
+    "incertidumbre", "aperturas", "explicacion", "verdad", "replicas",
+}  # fmt: skip
+NUEVAS_HEXAGONO = {"alquiler", "margen", "margen_bajo", "margen_alto", "cob"}
 CLAVES_SITIO = {
     "h", "lon", "lat", "zona", "puesto", "puesto_neta", "puesto_libres", "venta", "canibal", "neta",
     "alquiler", "alquiler_mes", "costo_fijo", "margen", "comp", "propia_km", "troncal_km", "pob_2km",

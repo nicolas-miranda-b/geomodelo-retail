@@ -9,9 +9,12 @@ indiquen con ``--referencia``.
 Diferencia con la demo publicada: ``propias[].venta`` y ``resumen.venta_red`` son la
 venta observada (simulada) y la venta de un local nuevo lleva la corrección del modelo
 de ventas. Además se **agregan** (sin tocar las de antes) las claves ``comparacion``,
-``sensibilidad``, ``linea_base``, ``validacion`` y ``cobertura``, y ``alquiler``, ``margen`` y ``cob`` en
-cada hexágono; su forma está en el README. ``cobertura`` y ``cob`` solo van con la población del
-censo. Con ``--solo-huff --poblacion simulada`` se exporta la versión de solo gravedad, sin claves
+``sensibilidad``, ``linea_base``, ``validacion``, ``cobertura``, ``incertidumbre``, ``aperturas``,
+``explicacion``, ``verdad`` y ``replicas``, y ``alquiler``, ``margen``, ``margen_bajo``, ``margen_alto`` y
+``cob`` en cada hexágono; su forma está en el README. Dentro de ``verdad`` y ``replicas`` van además las
+claves del veredicto del sitio 1 (``CLAVES_VEREDICTO``): también se agregan, sin tocar las que ya
+había. ``cobertura`` y ``cob`` solo van con la población del censo.
+Con ``--solo-huff --poblacion simulada`` se exporta la versión de solo gravedad, sin claves
 nuevas, idéntica byte a byte a la publicada. ``mejores`` sigue siendo el ranking por venta
 neta, como en la demo; el ranking por margen está en ``comparacion.ranking``.
 """
@@ -26,14 +29,39 @@ from typing import Any
 from geomodelo.cobertura import Cobertura
 from geomodelo.comparacion import Ficha
 from geomodelo.decision import Decision, decidir
+from geomodelo.explicacion import CON_EFECTO, NOMBRE_ATRIBUTO, NOMBRE_PASO, PASOS_CASCADA, SUBTOTALES
+from geomodelo.incertidumbre import CUANTILES
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
-from geomodelo.salidas import UNIDAD_UMBRAL, cambio_margen, contra, mismos_sitios, umbral_redondeado
+from geomodelo.reporte_analisis import dato_campo, frase_veredicto
+from geomodelo.salidas import (
+    AVISO_VERDAD,
+    UNIDAD_UMBRAL,
+    cambio_margen,
+    contra,
+    mismos_sitios,
+    resumen_replicas,
+    umbral_redondeado,
+)
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR
 from geomodelo.ventas import MODELOS, NOMBRE_MODELO
+from geomodelo.verdad import NOMBRE_METODO as NOMBRE_METODO_VERDAD
 from geomodelo.vias import Via, vias_para_dibujar
 
 ARCHIVOS = ("geomodelo.json", "vias.json")
+NUEVAS_ARRIBA = (
+    "comparacion",
+    "sensibilidad",
+    "linea_base",
+    "validacion",
+    "cobertura",
+    "incertidumbre",
+    "aperturas",
+    "explicacion",
+    "verdad",
+    "replicas",
+)
+NUEVAS_HEXAGONO = ("alquiler", "margen", "margen_bajo", "margen_alto", "cob")
 # Claves que se agregan a las de la demo publicada (con el modelo de ventas; ``cob`` y
 # ``cobertura``, con la población del censo). La comparación de estructura no las cuenta como
 # sobrantes; las de antes no pueden faltar.
@@ -44,9 +72,37 @@ CLAVES_NUEVAS = frozenset(
         "$.linea_base",
         "$.validacion",
         "$.cobertura",
+        "$.incertidumbre",
+        "$.aperturas",
+        "$.explicacion",
+        "$.verdad",
+        "$.replicas",
         "$.hexagonos[].alquiler",
         "$.hexagonos[].margen",
+        "$.hexagonos[].margen_bajo",
+        "$.hexagonos[].margen_alto",
         "$.hexagonos[].cob",
+    }
+)
+
+
+# Claves que se agregaron después dentro de ``verdad`` y ``replicas`` (el veredicto del sitio 1, la lista
+# corta y el duelo de cada método con el modelo elegido). Las que ya estaban no cambian de valor ni de tipo.
+CLAVES_VEREDICTO = frozenset(
+    {
+        "$.verdad.recomendacion",
+        "$.verdad.dato_campo",
+        "$.verdad.sitio_1.venta_en_intervalo",
+        "$.verdad.sitio_1.margen_en_intervalo",
+        "$.verdad.sitio_1.arrepentimiento_ranking",
+        "$.verdad.sitio_1.veces_esperado",
+        "$.verdad.sitio_1.replicas_peores",
+        "$.verdad.oraculo.puesto_ranking",
+        "$.replicas.metodos[].modelo_gana",
+        "$.replicas.metodos[].modelo_empata",
+        "$.replicas.metodos[].modelo_pierde",
+        "$.replicas.lista_corta",
+        "$.replicas.sitio_1",
     }
 )
 
@@ -230,7 +286,14 @@ def geomodelo_json(res: Resultado, dec: Decision | None = None) -> dict[str, Any
         },
     }
     if res.corregido:
-        datos.update(claves_decision(res, dec or decidir(res)))
+        dec = dec or decidir(res)
+        datos.update(claves_decision(res, dec))
+        if dec.analisis is not None:
+            inc = dec.analisis.incertidumbre
+            for k, hexagono in enumerate(hexagonos):
+                hexagono["margen_bajo"] = round(float(inc.margen_bajo[k]))
+                hexagono["margen_alto"] = round(float(inc.margen_alto[k]))
+            datos.update(claves_analisis(res, dec))
     return datos
 
 
@@ -329,7 +392,205 @@ def comparar_con(contenido: dict[str, Any], referencia: dict[str, Any]) -> list[
 def claves_agregadas(contenido: dict[str, Any]) -> list[str]:
     """Las claves nuevas que lleva un ``geomodelo.json`` (para el mensaje de ``export-web``)."""
     datos = contenido["geomodelo.json"]
-    salida = [k for k in ("comparacion", "sensibilidad", "linea_base", "validacion", "cobertura") if k in datos]
+    salida = [k for k in NUEVAS_ARRIBA if k in datos]
     hexagonos = datos["hexagonos"]
-    salida += [f"hexagonos[].{k}" for k in ("alquiler", "margen", "cob") if hexagonos and k in hexagonos[0]]
+    salida += [f"hexagonos[].{k}" for k in NUEVAS_HEXAGONO if hexagonos and k in hexagonos[0]]
     return salida
+
+
+# --------------------------------------------------------------------------- #
+# Claves del análisis: incertidumbre, aperturas, explicacion, verdad y replicas
+# --------------------------------------------------------------------------- #
+
+
+def _punto(res: Resultado, k: int) -> dict[str, Any]:
+    g = res.grilla
+    return {"h": g.celdas[k], "lon": round(float(g.lon[k]), 5), "lat": round(float(g.lat[k]), 5)}
+
+
+def claves_analisis(res: Resultado, dec: Decision) -> dict[str, Any]:
+    """Las claves nuevas del análisis (forma en el README, «Para el desarrollador de la página»)."""
+    an = dec.analisis
+    if an is None:
+        return {}
+    g, e = res.grilla, res.evaluacion
+    inc, plan, ex, con, rep = an.incertidumbre, an.plan, an.explicacion, an.contraste, an.replicas
+    incertidumbre = {
+        "nivel": inc.nivel,
+        "simulaciones": res.params.analisis.simulaciones,
+        "sitios": [
+            {
+                **_punto(res, k),
+                "venta": round(float(e.venta[k])),
+                "venta_baja": round(float(inc.venta_baja[k])),
+                "venta_alta": round(float(inc.venta_alta[k])),
+                "margen": round(float(res.margen[k])),
+                "margen_bajo": round(float(inc.margen_bajo[k])),
+                "margen_alto": round(float(inc.margen_alto[k])),
+                "p_mejor": round(inc.prob_primero[i], 4),
+                "p_top3": round(inc.prob_primeros[i], 4),
+                "cuantiles": [round(q) for q in inc.cuantiles[i]],
+            }
+            for i, k in enumerate(inc.sitios)
+        ],
+        "cuantiles_de": list(CUANTILES),
+        "arrepentimiento_esperado": round(inc.arrepentimiento_esperado),
+        "cobertura": [
+            {
+                "nivel": c.nivel,
+                "jackknife": round(c.jackknife, 4),
+                "normal": round(c.normal, 4),
+                "ancho_jackknife": round(c.ancho_jackknife, 4),
+                "ancho_normal": round(c.ancho_normal, 4),
+            }
+            for c in inc.cobertura
+        ],
+    }
+    aperturas = {
+        "pasos": [
+            {
+                **_punto(res, p.sitio),
+                "marginal": round(p.marginal),
+                "acumulado": round(p.acumulado),
+                "acumulado_verdad": round(p.acumulado_verdadero) if p.acumulado_verdadero is not None else None,
+                "individual": round(float(res.margen[p.sitio])),
+            }
+            for p in plan.pasos
+        ],
+        "convienen": plan.convienen,
+        "ingenuo": [
+            {"k": x.aperturas, "suma": round(x.suma_individual), "plan": round(x.valor), "greedy": round(x.greedy)}
+            for x in plan.ingenuo
+        ],
+        "exacto": {
+            "candidatos": len(plan.instancia),
+            "planes": [
+                {"k": x.aperturas, "enumerados": x.planes, "greedy": round(x.greedy), "optimo": round(x.optimo)}
+                for x in plan.exacto
+            ],
+        },
+    }
+    explicacion = {
+        "mape": round(ex.mape_base, 4),
+        "importancia": [
+            {
+                "id": i.atributo,
+                "nombre": NOMBRE_ATRIBUTO[i.atributo],
+                "aumento": round(i.aumento_mape, 4),
+                "desvio": round(i.desvio, 4),
+                "impureza": round(i.impureza, 4) if i.impureza is not None else None,
+                "efecto": i.atributo in CON_EFECTO,
+            }
+            for i in ex.importancia
+        ],
+        "dependencia": [
+            {
+                "id": d.atributo,
+                "nombre": NOMBRE_ATRIBUTO[d.atributo],
+                "x": [round(float(x), 3) for x in d.valores],
+                "modelo": [round(float(x), 4) for x in d.modelo],
+                "verdad": [round(float(x), 4) for x in d.verdad],
+                "tiendas": [round(x, 3) for x in d.rango_tiendas],
+                "libres": [round(x, 3) for x in d.rango_libres],
+            }
+            for d in ex.dependencia
+        ],
+        "cascada": {
+            "h": g.celdas[ex.sitio],
+            "pasos": [
+                {
+                    "id": paso,
+                    "nombre": NOMBRE_PASO[paso],
+                    "valor": round(ex.cascada[paso]),
+                    "tipo": "total" if paso in SUBTOTALES else ("resta" if ex.cascada[paso] < 0 else "suma"),
+                }
+                for paso in PASOS_CASCADA
+            ],
+        },
+    }
+    sitio = res.mejores_margen[0]
+    ve = an.veredicto
+    verdad = {
+        "aviso": AVISO_VERDAD,
+        "error": [
+            {"id": m, "nombre": NOMBRE_MODELO[m], "mape": round(x.mape, 4), "sesgo": round(x.sesgo, 4)}
+            for m, x in con.error.items()
+        ],
+        "mape_loo": round(res.validacion.metricas[res.validacion.elegido].mape, 4),
+        "sitio_1": {
+            "h": g.celdas[sitio],
+            "margen": round(float(res.margen[sitio])),
+            "margen_verdad": round(float(an.verdad.margen[sitio])),
+            "venta": round(float(e.venta[sitio])),
+            "venta_verdad": round(float(an.verdad.venta[sitio])),
+            "puesto_verdad": con.puesto["modelo"],
+            "venta_en_intervalo": ve.venta_en_intervalo,
+            "margen_en_intervalo": ve.margen_en_intervalo,
+            "arrepentimiento_ranking": round(ve.arrepentimiento_ranking),
+            "veces_esperado": round(ve.veces_esperado, 2) if ve.veces_esperado is not None else None,
+            "replicas_peores": rep.peores_que(ve.arrepentimiento),
+        },
+        "oraculo": {
+            **_punto(res, con.oraculo),
+            "margen_verdad": round(con.margen_oraculo),
+            "puesto_ranking": ve.mejor_en_ranking,
+        },
+        "metodos": [
+            {
+                "id": m,
+                "nombre": NOMBRE_METODO_VERDAD[m],
+                "h": g.celdas[k],
+                "margen_verdad": round(con.margen[m]),
+                "puesto_verdad": con.puesto[m],
+                "arrepentimiento": round(con.arrepentimiento(m)),
+            }
+            for m, k in con.elegido.items()
+        ],
+        "recomendacion": frase_veredicto(res, dec, negrita=False),
+        "dato_campo": dato_campo(res, dec),
+    }
+    coberturas = [c.cobertura for c in rep.ciudades]
+    replicas = {
+        "ciudades": len(rep.ciudades),
+        "semillas_probadas": rep.semillas_probadas,
+        "metodos": [
+            {
+                "id": fila["id"],
+                "nombre": fila["nombre"],
+                "media": fila["arrepentimiento_medio_bs"],
+                "mediana": fila["arrepentimiento_mediano_bs"],
+                "p90": fila["arrepentimiento_p90_bs"],
+                "relativo": fila["arrepentimiento_relativo_medio"],
+                "mejor": fila["elige_el_mejor"],
+                "top3": fila["elige_uno_de_los_3_mejores"],
+                "valores": [round(x) for x in rep.de(fila["id"])],
+                "modelo_gana": fila["modelo_gana"],
+                "modelo_empata": fila["modelo_empata"],
+                "modelo_pierde": fila["modelo_pierde"],
+            }
+            for fila in resumen_replicas(rep)
+        ],
+        "cobertura": {"nivel": inc.nivel, "valores": [round(c, 4) for c in coberturas]},
+        "p_sitio_1": {
+            "estimada": [round(c.prob_primero, 4) for c in rep.ciudades],
+            "acierta": [c.primero_acierta for c in rep.ciudades],
+        },
+        "lista_corta": {
+            "sitios": len(res.mejores_margen),
+            "mejor_dentro": rep.con_el_mejor_en_ranking(),
+            "puesto_mejor": [c.mejor_en_ranking for c in rep.ciudades],
+            "valores": [round(x) for x in rep.de_lista()],
+        },
+        "sitio_1": {
+            "venta_en_intervalo": [c.venta_en_intervalo for c in rep.ciudades],
+            "arrepentimiento_esperado": [round(c.arrepentimiento_esperado) for c in rep.ciudades],
+            "arrepentimiento_ranking": [round(c.arrepentimiento_ranking) for c in rep.ciudades],
+        },
+    }
+    return {
+        "incertidumbre": incertidumbre,
+        "aperturas": aperturas,
+        "explicacion": explicacion,
+        "verdad": verdad,
+        "replicas": replicas,
+    }

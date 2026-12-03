@@ -33,14 +33,20 @@ from geomodelo import __version__
 from geomodelo.censo import ESTADOS, NOMBRE_ESTADO, SIN_DATO
 from geomodelo.cobertura import RADIO_CERCA_KM, Cobertura
 from geomodelo.comparacion import Ficha
-from geomodelo.decision import Decision, decidir
+from geomodelo.decision import Analisis, Decision, decidir
+from geomodelo.explicacion import CON_EFECTO
 from geomodelo.formato import bs
 from geomodelo.geo import zona
 from geomodelo.grilla import contorno
+from geomodelo.incertidumbre import CUANTILES
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
+from geomodelo.replicas import METODOS as METODOS_REPLICA
+from geomodelo.replicas import NOMBRE_METODO as NOMBRE_METODO_REPLICA
+from geomodelo.replicas import Replicas
 from geomodelo.sensibilidad import NOMBRE_FACTOR, Quiebre
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO, ajustar_final, columna
+from geomodelo.verdad import NOMBRE_METODO as NOMBRE_METODO_VERDAD
 from geomodelo.vias import CLASES, NOMBRE_CLASE
 
 AVISO_SIMULADA = (
@@ -555,4 +561,289 @@ def escribir_salidas(res: Resultado, directorio: Path, dec: Decision | None = No
     _escribir_csv(rutas["quiebres.csv"], filas_quiebres(res, dec))
     _escribir_json(rutas["decision.json"], decision_json(res, dec))
     _escribir_json(rutas["resumen.json"], resumen(res))
+    if dec.analisis is not None:
+        an = dec.analisis
+        for nombre in ("incertidumbre.csv", "aperturas.csv", "replicas.csv", "analisis.json"):
+            rutas[nombre] = directorio / nombre
+        _escribir_csv(rutas["incertidumbre.csv"], filas_incertidumbre(res, an))
+        _escribir_csv(rutas["aperturas.csv"], filas_aperturas(res, an))
+        if an.replicas.ciudades:
+            _escribir_csv(rutas["replicas.csv"], filas_replicas(an))
+        else:
+            del rutas["replicas.csv"]
+        _escribir_json(rutas["analisis.json"], analisis_json(res, an))
     return list(rutas.values())
+
+
+# --------------------------------------------------------------------------- #
+# Análisis: incertidumbre, varias aperturas, explicación, verdad de la simulación y réplicas
+# --------------------------------------------------------------------------- #
+
+AVISO_VERDAD = (
+    "La «verdad» es la regla con que la simulación genera las ventas: mide si el método recupera una regla "
+    "conocida, no dice nada sobre el mercado de Santa Cruz."
+)
+
+
+def filas_incertidumbre(res: Resultado, an: Analisis) -> list[dict[str, Any]]:
+    """Los sitios del ranking con su intervalo, su probabilidad de ganar y los cuantiles de su margen."""
+    g, e, inc = res.grilla, res.evaluacion, an.incertidumbre
+    filas = []
+    for i, k in enumerate(inc.sitios):
+        cuantiles = {
+            f"margen_p{round(100 * q):02d}_bs": round(v) for q, v in zip(CUANTILES, inc.cuantiles[i], strict=True)
+        }
+        filas.append(
+            {
+                "puesto": i + 1,
+                "h3": g.celdas[k],
+                "zona": zona(float(g.lat[k]), float(g.lon[k]), res.params.centro),
+                "venta_bs": round(float(e.venta[k])),
+                "venta_baja_bs": round(float(inc.venta_baja[k])),
+                "venta_alta_bs": round(float(inc.venta_alta[k])),
+                "margen_bs": round(float(res.margen[k])),
+                "margen_bajo_bs": round(float(inc.margen_bajo[k])),
+                "margen_alto_bs": round(float(inc.margen_alto[k])),
+                "prob_mejor": round(inc.prob_primero[i], 4),
+                "prob_entre_3_mejores": round(inc.prob_primeros[i], 4),
+                **cuantiles,
+                "margen_verdadero_bs": round(float(an.verdad.margen[k])),
+            }
+        )
+    return filas
+
+
+def filas_aperturas(res: Resultado, an: Analisis) -> list[dict[str, Any]]:
+    g = res.grilla
+    return [
+        {
+            "apertura": i,
+            "h3": g.celdas[p.sitio],
+            "zona": zona(float(g.lat[p.sitio]), float(g.lon[p.sitio]), res.params.centro),
+            "puesto_ranking_individual": res.mejores_margen.index(p.sitio) + 1 if p.sitio in res.mejores_margen else "",
+            "margen_individual_bs": round(float(res.margen[p.sitio])),
+            "margen_marginal_bs": round(p.marginal),
+            "margen_plan_bs": round(p.acumulado),
+            "margen_plan_verdadero_bs": round(p.acumulado_verdadero) if p.acumulado_verdadero is not None else "",
+        }
+        for i, p in enumerate(an.plan.pasos, start=1)
+    ]
+
+
+def filas_replicas(an: Analisis) -> list[dict[str, Any]]:
+    filas = []
+    for c in an.replicas.ciudades:
+        fila: dict[str, Any] = {"semilla": c.semilla, "modelo_elegido": c.elegido}
+        for m in METODOS_REPLICA:
+            fila[f"arrepentimiento_{m}_bs"] = round(c.arrepentimiento[m]) if m in c.arrepentimiento else ""
+            fila[f"puesto_verdadero_{m}"] = c.puesto.get(m, "")
+        fila["cobertura_jackknife"] = round(c.cobertura, 4)
+        fila["prob_sitio_1_mejor"] = round(c.prob_primero, 4)
+        fila["sitio_1_es_el_mejor_del_ranking"] = "sí" if c.primero_acierta else "no"
+        fila["puesto_del_mejor_en_el_ranking"] = c.mejor_en_ranking if c.mejor_en_ranking is not None else ""
+        fila["arrepentimiento_mejor_del_ranking_bs"] = round(c.arrepentimiento_lista)
+        fila["arrepentimiento_sitio_1_en_el_ranking_bs"] = round(c.arrepentimiento_ranking)
+        fila["arrepentimiento_esperado_bs"] = round(c.arrepentimiento_esperado)
+        fila["venta_sitio_1_en_su_intervalo"] = "sí" if c.venta_en_intervalo else "no"
+        filas.append(fila)
+    return filas
+
+
+def resumen_replicas(rep: Replicas) -> list[dict[str, Any]]:
+    """Por método: arrepentimiento medio, mediano y percentil 90, aciertos y el duelo con el modelo elegido.
+
+    ``modelo_gana``, ``modelo_empata`` y ``modelo_pierde``: ciudades en que el modelo elegido por la
+    validación deja de ganar menos, lo mismo o más que el método de la fila.
+    """
+    salida = []
+    for m in METODOS_REPLICA:
+        valores = np.array(rep.de(m))
+        if len(valores) == 0:
+            continue
+        gana, empata, pierde = rep.duelo("modelo", m)
+        salida.append(
+            {
+                "id": m,
+                "nombre": NOMBRE_METODO_REPLICA[m],
+                "ciudades": len(valores),
+                "arrepentimiento_medio_bs": round(float(valores.mean())),
+                "arrepentimiento_mediano_bs": round(float(np.median(valores))),
+                "arrepentimiento_p90_bs": round(float(np.quantile(valores, 0.9))),
+                "arrepentimiento_relativo_medio": round(float(np.mean(rep.relativos(m))), 4),
+                "elige_el_mejor": rep.entre_primeros(m, 1),
+                "elige_uno_de_los_3_mejores": rep.entre_primeros(m, 3),
+                "modelo_gana": gana,
+                "modelo_empata": empata,
+                "modelo_pierde": pierde,
+            }
+        )
+    return salida
+
+
+def lista_corta(res: Resultado, rep: Replicas) -> dict[str, Any]:
+    """El ranking del modelo como lista corta, en las réplicas (ver ``veredicto.py``)."""
+    valores = rep.de_lista()
+    return {
+        "sitios": len(res.mejores_margen),
+        "ciudades_con_el_mejor_dentro": rep.con_el_mejor_en_ranking(),
+        "arrepentimiento_mediano_bs": round(float(np.median(valores))) if valores else None,
+        "arrepentimiento_medio_bs": round(float(np.mean(valores))) if valores else None,
+    }
+
+
+def sitio_1_en_replicas(rep: Replicas) -> dict[str, Any]:
+    """El sitio 1 de cada réplica: si su intervalo cubrió la venta y lo esperado contra lo realizado."""
+    ciudades = rep.ciudades
+    return {
+        "ciudades_con_la_venta_en_su_intervalo": sum(1 for c in ciudades if c.venta_en_intervalo),
+        "arrepentimiento_esperado_medio_bs": (
+            round(float(np.mean([c.arrepentimiento_esperado for c in ciudades]))) if ciudades else None
+        ),
+        "arrepentimiento_en_el_ranking_medio_bs": (
+            round(float(np.mean([c.arrepentimiento_ranking for c in ciudades]))) if ciudades else None
+        ),
+        "ciudades_en_que_supera_lo_esperado": sum(
+            1 for c in ciudades if round(c.arrepentimiento_ranking) > round(c.arrepentimiento_esperado)
+        ),
+    }
+
+
+def _media(valores: list[float]) -> float | None:
+    return round(float(np.mean(valores)), 4) if valores else None
+
+
+def analisis_json(res: Resultado, an: Analisis) -> dict[str, Any]:
+    """Todo lo nuevo de la decisión en un archivo (``outputs/analisis.json``)."""
+    g, v = res.grilla, res.validacion
+    inc, plan, ex, con, rep = an.incertidumbre, an.plan, an.explicacion, an.contraste, an.replicas
+    a = res.params.analisis
+    sitio = res.mejores_margen[0]
+    coberturas = [c.cobertura for c in rep.ciudades]
+    return {
+        "aviso": aviso(res),
+        "aviso_verdad": AVISO_VERDAD,
+        "unidades": UNIDADES,
+        "supuestos": asdict(a),
+        "incertidumbre": {
+            "metodo": "jackknife+ con los modelos de la validación dejando una tienda fuera",
+            "nivel": inc.nivel,
+            "simulaciones": a.simulaciones,
+            "sitios": [_sin_vacios(f) for f in filas_incertidumbre(res, an)],
+            "arrepentimiento_esperado_bs": round(inc.arrepentimiento_esperado),
+            "cobertura_fuera_de_muestra": [
+                {
+                    "nivel": c.nivel,
+                    "jackknife": round(c.jackknife, 4),
+                    "normal": round(c.normal, 4),
+                    "ancho_jackknife": round(c.ancho_jackknife, 4),
+                    "ancho_normal": round(c.ancho_normal, 4),
+                }
+                for c in inc.cobertura
+            ],
+        },
+        "verdad": {
+            "error_venta_nueva_libres": {
+                m: {"nombre": NOMBRE_MODELO[m], "mape": round(x.mape, 4), "sesgo": round(x.sesgo, 4)}
+                for m, x in con.error.items()
+            },
+            "mape_dejando_una_tienda_fuera": round(v.metricas[v.elegido].mape, 4),
+            "sitio_1": {
+                "h3": g.celdas[sitio],
+                "margen_estimado_bs": round(float(res.margen[sitio])),
+                "margen_verdadero_bs": round(float(an.verdad.margen[sitio])),
+                "venta_estimada_bs": round(float(res.evaluacion.venta[sitio])),
+                "venta_verdadera_bs": round(float(an.verdad.venta[sitio])),
+                "puesto_verdadero": con.puesto["modelo"],
+                "venta_en_su_intervalo": an.veredicto.venta_en_intervalo,
+                "margen_en_su_intervalo": an.veredicto.margen_en_intervalo,
+                "arrepentimiento_en_el_ranking_bs": round(an.veredicto.arrepentimiento_ranking),
+                "veces_el_arrepentimiento_esperado": (
+                    round(an.veredicto.veces_esperado, 2) if an.veredicto.veces_esperado is not None else None
+                ),
+                "replicas_que_dejan_de_ganar_mas": rep.peores_que(an.veredicto.arrepentimiento),
+            },
+            "oraculo": {
+                "h3": g.celdas[con.oraculo],
+                "margen_verdadero_bs": round(con.margen_oraculo),
+                "puesto_en_el_ranking": an.veredicto.mejor_en_ranking,
+            },
+            "metodos": {
+                m: {
+                    "nombre": NOMBRE_METODO_VERDAD[m],
+                    "h3": g.celdas[k],
+                    "margen_verdadero_bs": round(con.margen[m]),
+                    "puesto_verdadero": con.puesto[m],
+                    "arrepentimiento_bs": round(con.arrepentimiento(m)),
+                }
+                for m, k in con.elegido.items()
+            },
+        },
+        "aperturas": {
+            "pasos": [_sin_vacios(f) for f in filas_aperturas(res, an)],
+            "convienen": plan.convienen,
+            "exacto": {
+                "candidatos": len(plan.instancia),
+                "planes": [
+                    {
+                        "aperturas": x.aperturas,
+                        "planes_enumerados": x.planes,
+                        "greedy_bs": round(x.greedy),
+                        "optimo_bs": round(x.optimo),
+                        "plan_optimo": [g.celdas[k] for k in x.plan_optimo],
+                    }
+                    for x in plan.exacto
+                ],
+            },
+            "ingenuo": [
+                {
+                    "aperturas": x.aperturas,
+                    "suma_de_margenes_individuales_bs": round(x.suma_individual),
+                    "margen_del_plan_bs": round(x.valor),
+                    "margen_del_plan_greedy_bs": round(x.greedy),
+                }
+                for x in plan.ingenuo
+            ],
+        },
+        "explicacion": {
+            "mape_dejando_una_tienda_fuera": round(ex.mape_base, 4),
+            "importancia_permutacion": [
+                {
+                    "atributo": i.atributo,
+                    "aumento_mape": round(i.aumento_mape, 4),
+                    "desvio": round(i.desvio, 4),
+                    "importancia_impureza": round(i.impureza, 4) if i.impureza is not None else None,
+                    "tiene_efecto_en_la_simulacion": i.atributo in CON_EFECTO,
+                }
+                for i in ex.importancia
+            ],
+            "dependencia_parcial": [
+                {
+                    "atributo": d.atributo,
+                    "valores": [round(float(x), 4) for x in d.valores],
+                    "modelo": [round(float(x), 4) for x in d.modelo],
+                    "simulacion": [round(float(x), 4) for x in d.verdad],
+                    "rango_tiendas": [round(x, 3) for x in d.rango_tiendas],
+                    "rango_libres": [round(x, 3) for x in d.rango_libres],
+                }
+                for d in ex.dependencia
+            ],
+            "cascada_sitio_1": {paso: round(valor) for paso, valor in ex.cascada.items()},
+        },
+        "replicas": {
+            "ciudades": len(rep.ciudades),
+            "semillas_probadas": rep.semillas_probadas,
+            "metodos": resumen_replicas(rep),
+            "cobertura_jackknife": {
+                "nivel": inc.nivel,
+                "media": _media(coberturas),
+                "minima": round(min(coberturas), 4) if coberturas else None,
+                "maxima": round(max(coberturas), 4) if coberturas else None,
+            },
+            "prob_sitio_1_mejor": {
+                "estimada_media": _media([c.prob_primero for c in rep.ciudades]),
+                "frecuencia_real": _media([float(c.primero_acierta) for c in rep.ciudades]),
+            },
+            "lista_corta": lista_corta(res, rep),
+            "sitio_1": sitio_1_en_replicas(rep),
+        },
+    }

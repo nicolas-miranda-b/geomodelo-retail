@@ -1,0 +1,1042 @@
+{
+  "aviso": "Red vial real (© colaboradores de OpenStreetMap, ODbL). Población e índice de ingreso del Censo 2024 (INE; elaboración propia por hexágono, censo-h3-bolivia). Tiendas y ventas simuladas con semilla fija: no son datos de ningún cliente.",
+  "aviso_verdad": "La «verdad» es la regla con que la simulación genera las ventas: mide si el método recupera una regla conocida, no dice nada sobre el mercado de Santa Cruz.",
+  "unidades": {
+    "moneda": "Bs (bolivianos)",
+    "horizonte": "mensual",
+    "alquiler": "Bs por m² al mes",
+    "distancias": "km"
+  },
+  "supuestos": {
+    "nivel_intervalo": 0.9,
+    "simulaciones": 20000,
+    "niveles_cobertura": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95
+    ],
+    "aperturas": 10,
+    "aperturas_exactas": 4,
+    "instancia_exacta": 30,
+    "replicas": 30
+  },
+  "incertidumbre": {
+    "metodo": "jackknife+ con los modelos de la validación dejando una tienda fuera",
+    "nivel": 0.9,
+    "simulaciones": 20000,
+    "sitios": [
+      {
+        "puesto": 1,
+        "h3": "888b221b31fffff",
+        "zona": "Noreste, a 8,6 km del centro",
+        "venta_bs": 7167094,
+        "venta_baja_bs": 5877478,
+        "venta_alta_bs": 9173937,
+        "margen_bs": 1034158,
+        "margen_bajo_bs": 750442,
+        "margen_alto_bs": 1475663,
+        "prob_mejor": 0.4135,
+        "prob_entre_3_mejores": 0.7779,
+        "margen_p05_bs": 792813,
+        "margen_p25_bs": 965196,
+        "margen_p50_bs": 1060421,
+        "margen_p75_bs": 1150270,
+        "margen_p95_bs": 1309255,
+        "margen_verdadero_bs": 671392
+      },
+      {
+        "puesto": 2,
+        "h3": "888b22c401fffff",
+        "zona": "Sur, a 9,8 km del centro",
+        "venta_bs": 5790438,
+        "venta_baja_bs": 4755880,
+        "venta_alta_bs": 7414016,
+        "margen_bs": 949631,
+        "margen_bajo_bs": 722028,
+        "margen_alto_bs": 1306818,
+        "prob_mejor": 0.1519,
+        "prob_entre_3_mejores": 0.5602,
+        "margen_p05_bs": 755021,
+        "margen_p25_bs": 895473,
+        "margen_p50_bs": 973225,
+        "margen_p75_bs": 1045505,
+        "margen_p95_bs": 1185211,
+        "margen_verdadero_bs": 741925
+      },
+      {
+        "puesto": 3,
+        "h3": "888b22186dfffff",
+        "zona": "Noreste, a 7,9 km del centro",
+        "venta_bs": 5835905,
+        "venta_baja_bs": 4767215,
+        "venta_alta_bs": 7558658,
+        "margen_bs": 915072,
+        "margen_bajo_bs": 679960,
+        "margen_alto_bs": 1294078,
+        "prob_mejor": 0.114,
+        "prob_entre_3_mejores": 0.451,
+        "margen_p05_bs": 720051,
+        "margen_p25_bs": 867858,
+        "margen_p50_bs": 943896,
+        "margen_p75_bs": 1019843,
+        "margen_p95_bs": 1160899,
+        "margen_verdadero_bs": 767625
+      },
+      {
+        "puesto": 4,
+        "h3": "888b221b13fffff",
+        "zona": "Noreste, a 6,3 km del centro",
+        "venta_bs": 5348876,
+        "venta_baja_bs": 4458645,
+        "venta_alta_bs": 6623680,
+        "margen_bs": 881860,
+        "margen_bajo_bs": 686009,
+        "margen_alto_bs": 1162317,
+        "prob_mejor": 0.0717,
+        "prob_entre_3_mejores": 0.3215,
+        "margen_p05_bs": 710934,
+        "margen_p25_bs": 846009,
+        "margen_p50_bs": 913249,
+        "margen_p75_bs": 982011,
+        "margen_p95_bs": 1102248,
+        "margen_verdadero_bs": 763811
+      },
+      {
+        "puesto": 5,
+        "h3": "888b22c439fffff",
+        "zona": "Sur, a 8,2 km del centro",
+        "venta_bs": 6478536,
+        "venta_baja_bs": 5393428,
+        "venta_alta_bs": 8012376,
+        "margen_bs": 839680,
+        "margen_bajo_bs": 600957,
+        "margen_alto_bs": 1177125,
+        "prob_mejor": 0.0529,
+        "prob_entre_3_mejores": 0.1948,
+        "margen_p05_bs": 615072,
+        "margen_p25_bs": 775155,
+        "margen_p50_bs": 859174,
+        "margen_p75_bs": 937637,
+        "margen_p95_bs": 1091567,
+        "margen_verdadero_bs": 1207161
+      },
+      {
+        "puesto": 6,
+        "h3": "888b221b23fffff",
+        "zona": "Noreste, a 9,5 km del centro",
+        "venta_bs": 6987546,
+        "venta_baja_bs": 5732832,
+        "venta_alta_bs": 8842366,
+        "margen_bs": 833061,
+        "margen_bajo_bs": 557024,
+        "margen_alto_bs": 1241121,
+        "prob_mejor": 0.0621,
+        "prob_entre_3_mejores": 0.2113,
+        "margen_p05_bs": 597731,
+        "margen_p25_bs": 766945,
+        "margen_p50_bs": 859188,
+        "margen_p75_bs": 944758,
+        "margen_p95_bs": 1114104,
+        "margen_verdadero_bs": 622416
+      },
+      {
+        "puesto": 7,
+        "h3": "888b221855fffff",
+        "zona": "Norte, a 6,9 km del centro",
+        "venta_bs": 5773863,
+        "venta_baja_bs": 4686713,
+        "venta_alta_bs": 7475465,
+        "margen_bs": 822040,
+        "margen_bajo_bs": 582867,
+        "margen_alto_bs": 1196393,
+        "prob_mejor": 0.0396,
+        "prob_entre_3_mejores": 0.1478,
+        "margen_p05_bs": 619272,
+        "margen_p25_bs": 763881,
+        "margen_p50_bs": 836166,
+        "margen_p75_bs": 910469,
+        "margen_p95_bs": 1073351,
+        "margen_verdadero_bs": 961571
+      },
+      {
+        "puesto": 8,
+        "h3": "888b221959fffff",
+        "zona": "Noreste, a 9,5 km del centro",
+        "venta_bs": 5129851,
+        "venta_baja_bs": 4209952,
+        "venta_alta_bs": 6682094,
+        "margen_bs": 812190,
+        "margen_bajo_bs": 609812,
+        "margen_alto_bs": 1153683,
+        "prob_mejor": 0.0294,
+        "prob_entre_3_mejores": 0.1147,
+        "margen_p05_bs": 635477,
+        "margen_p25_bs": 767435,
+        "margen_p50_bs": 833503,
+        "margen_p75_bs": 901923,
+        "margen_p95_bs": 1022110,
+        "margen_verdadero_bs": 641718
+      },
+      {
+        "puesto": 9,
+        "h3": "888b221b15fffff",
+        "zona": "Noreste, a 7,0 km del centro",
+        "venta_bs": 5984013,
+        "venta_baja_bs": 4936837,
+        "venta_alta_bs": 7715152,
+        "margen_bs": 794907,
+        "margen_bajo_bs": 564529,
+        "margen_alto_bs": 1175758,
+        "prob_mejor": 0.0365,
+        "prob_entre_3_mejores": 0.1301,
+        "margen_p05_bs": 601281,
+        "margen_p25_bs": 749807,
+        "margen_p50_bs": 829107,
+        "margen_p75_bs": 905303,
+        "margen_p95_bs": 1050655,
+        "margen_verdadero_bs": 572907
+      },
+      {
+        "puesto": 10,
+        "h3": "888b22194bfffff",
+        "zona": "Noreste, a 10,2 km del centro",
+        "venta_bs": 5538300,
+        "venta_baja_bs": 4577724,
+        "venta_alta_bs": 7152696,
+        "margen_bs": 785796,
+        "margen_bajo_bs": 574469,
+        "margen_alto_bs": 1140963,
+        "prob_mejor": 0.0284,
+        "prob_entre_3_mejores": 0.0908,
+        "margen_p05_bs": 597362,
+        "margen_p25_bs": 731208,
+        "margen_p50_bs": 803855,
+        "margen_p75_bs": 876342,
+        "margen_p95_bs": 1013882,
+        "margen_verdadero_bs": 616757
+      }
+    ],
+    "arrepentimiento_esperado_bs": 107369,
+    "cobertura_fuera_de_muestra": [
+      {
+        "nivel": 0.5,
+        "jackknife": 0.2616,
+        "normal": 0.3017,
+        "ancho_jackknife": 0.1164,
+        "ancho_normal": 0.1369
+      },
+      {
+        "nivel": 0.6,
+        "jackknife": 0.3249,
+        "normal": 0.3671,
+        "ancho_jackknife": 0.151,
+        "ancho_normal": 0.1709
+      },
+      {
+        "nivel": 0.7,
+        "jackknife": 0.4283,
+        "normal": 0.4599,
+        "ancho_jackknife": 0.2003,
+        "ancho_normal": 0.2106
+      },
+      {
+        "nivel": 0.8,
+        "jackknife": 0.5295,
+        "normal": 0.5549,
+        "ancho_jackknife": 0.2451,
+        "ancho_normal": 0.2607
+      },
+      {
+        "nivel": 0.9,
+        "jackknife": 0.7574,
+        "normal": 0.6498,
+        "ancho_jackknife": 0.4124,
+        "ancho_normal": 0.3352
+      },
+      {
+        "nivel": 0.95,
+        "jackknife": 0.8397,
+        "normal": 0.7215,
+        "ancho_jackknife": 0.5717,
+        "ancho_normal": 0.4002
+      }
+    ]
+  },
+  "verdad": {
+    "error_venta_nueva_libres": {
+      "huff": {
+        "nombre": "Solo gravedad (Huff calibrado)",
+        "mape": 0.1977,
+        "sesgo": 0.127
+      },
+      "ridge": {
+        "nombre": "Huff + Ridge (línea base)",
+        "mape": 0.1997,
+        "sesgo": 0.1347
+      },
+      "gbm": {
+        "nombre": "Huff + gradient boosting",
+        "mape": 0.1468,
+        "sesgo": 0.0792
+      }
+    },
+    "mape_dejando_una_tienda_fuera": 0.0735,
+    "sitio_1": {
+      "h3": "888b221b31fffff",
+      "margen_estimado_bs": 1034158,
+      "margen_verdadero_bs": 671392,
+      "venta_estimada_bs": 7167094,
+      "venta_verdadera_bs": 5518159,
+      "puesto_verdadero": 27,
+      "venta_en_su_intervalo": false,
+      "margen_en_su_intervalo": false,
+      "arrepentimiento_en_el_ranking_bs": 535769,
+      "veces_el_arrepentimiento_esperado": 4.99,
+      "replicas_que_dejan_de_ganar_mas": 1
+    },
+    "oraculo": {
+      "h3": "888b22c439fffff",
+      "margen_verdadero_bs": 1207161,
+      "puesto_en_el_ranking": 5
+    },
+    "metodos": {
+      "modelo": {
+        "nombre": "Modelo elegido por la validación",
+        "h3": "888b221b31fffff",
+        "margen_verdadero_bs": 671392,
+        "puesto_verdadero": 27,
+        "arrepentimiento_bs": 535769
+      },
+      "huff": {
+        "nombre": "Solo gravedad (Huff calibrado)",
+        "h3": "888b221b31fffff",
+        "margen_verdadero_bs": 671392,
+        "puesto_verdadero": 27,
+        "arrepentimiento_bs": 535769
+      },
+      "ridge": {
+        "nombre": "Huff + Ridge",
+        "h3": "888b221b31fffff",
+        "margen_verdadero_bs": 671392,
+        "puesto_verdadero": 27,
+        "arrepentimiento_bs": 535769
+      },
+      "gbm": {
+        "nombre": "Huff + gradient boosting",
+        "h3": "888b221b31fffff",
+        "margen_verdadero_bs": 671392,
+        "puesto_verdadero": 27,
+        "arrepentimiento_bs": 535769
+      },
+      "regla": {
+        "nombre": "Regla simple",
+        "h3": "888b22cedbfffff",
+        "margen_verdadero_bs": 91376,
+        "puesto_verdadero": 187,
+        "arrepentimiento_bs": 1115785
+      }
+    }
+  },
+  "aperturas": {
+    "pasos": [
+      {
+        "apertura": 1,
+        "h3": "888b221b31fffff",
+        "zona": "Noreste, a 8,6 km del centro",
+        "puesto_ranking_individual": 1,
+        "margen_individual_bs": 1034158,
+        "margen_marginal_bs": 1034158,
+        "margen_plan_bs": 1034158,
+        "margen_plan_verdadero_bs": 671392
+      },
+      {
+        "apertura": 2,
+        "h3": "888b22c401fffff",
+        "zona": "Sur, a 9,8 km del centro",
+        "puesto_ranking_individual": 2,
+        "margen_individual_bs": 949631,
+        "margen_marginal_bs": 949631,
+        "margen_plan_bs": 1983789,
+        "margen_plan_verdadero_bs": 1413317
+      },
+      {
+        "apertura": 3,
+        "h3": "888b221855fffff",
+        "zona": "Norte, a 6,9 km del centro",
+        "puesto_ranking_individual": 7,
+        "margen_individual_bs": 822040,
+        "margen_marginal_bs": 822040,
+        "margen_plan_bs": 2805829,
+        "margen_plan_verdadero_bs": 2374889
+      },
+      {
+        "apertura": 4,
+        "h3": "888b22c53bfffff",
+        "zona": "Sureste, a 9,7 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 504602,
+        "margen_marginal_bs": 504602,
+        "margen_plan_bs": 3310431,
+        "margen_plan_verdadero_bs": 2692756
+      },
+      {
+        "apertura": 5,
+        "h3": "888b22c41bfffff",
+        "zona": "Sur, a 8,5 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 552323,
+        "margen_marginal_bs": 414538,
+        "margen_plan_bs": 3724969,
+        "margen_plan_verdadero_bs": 3142764
+      },
+      {
+        "apertura": 6,
+        "h3": "888b221845fffff",
+        "zona": "Noreste, a 6,5 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 800892,
+        "margen_marginal_bs": 364874,
+        "margen_plan_bs": 4089843,
+        "margen_plan_verdadero_bs": 3584081
+      },
+      {
+        "apertura": 7,
+        "h3": "888b22136bfffff",
+        "zona": "Suroeste, a 9,9 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 308489,
+        "margen_marginal_bs": 308489,
+        "margen_plan_bs": 4398332,
+        "margen_plan_verdadero_bs": 3748012
+      },
+      {
+        "apertura": 8,
+        "h3": "888b221839fffff",
+        "zona": "Norte, a 9,7 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 616387,
+        "margen_marginal_bs": 282532,
+        "margen_plan_bs": 4680864,
+        "margen_plan_verdadero_bs": 3960700
+      },
+      {
+        "apertura": 9,
+        "h3": "888b22c43bfffff",
+        "zona": "Sur, a 7,4 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 641371,
+        "margen_marginal_bs": 275358,
+        "margen_plan_bs": 4956222,
+        "margen_plan_verdadero_bs": 4292040
+      },
+      {
+        "apertura": 10,
+        "h3": "888b221b09fffff",
+        "zona": "Este, a 6,7 km del centro",
+        "puesto_ranking_individual": null,
+        "margen_individual_bs": 450238,
+        "margen_marginal_bs": 216210,
+        "margen_plan_bs": 5172432,
+        "margen_plan_verdadero_bs": 4491369
+      }
+    ],
+    "convienen": 10,
+    "exacto": {
+      "candidatos": 30,
+      "planes": [
+        {
+          "aperturas": 1,
+          "planes_enumerados": 30,
+          "greedy_bs": 1034158,
+          "optimo_bs": 1034158,
+          "plan_optimo": [
+            "888b221b31fffff"
+          ]
+        },
+        {
+          "aperturas": 2,
+          "planes_enumerados": 435,
+          "greedy_bs": 1983789,
+          "optimo_bs": 1983789,
+          "plan_optimo": [
+            "888b221b31fffff",
+            "888b22c401fffff"
+          ]
+        },
+        {
+          "aperturas": 3,
+          "planes_enumerados": 4060,
+          "greedy_bs": 2805829,
+          "optimo_bs": 2805829,
+          "plan_optimo": [
+            "888b221855fffff",
+            "888b221b31fffff",
+            "888b22c401fffff"
+          ]
+        },
+        {
+          "aperturas": 4,
+          "planes_enumerados": 27405,
+          "greedy_bs": 3170703,
+          "optimo_bs": 3194274,
+          "plan_optimo": [
+            "888b22180bfffff",
+            "888b221845fffff",
+            "888b221b35fffff",
+            "888b22c401fffff"
+          ]
+        }
+      ]
+    },
+    "ingenuo": [
+      {
+        "aperturas": 1,
+        "suma_de_margenes_individuales_bs": 1034158,
+        "margen_del_plan_bs": 1034158,
+        "margen_del_plan_greedy_bs": 1034158
+      },
+      {
+        "aperturas": 2,
+        "suma_de_margenes_individuales_bs": 1983789,
+        "margen_del_plan_bs": 1983789,
+        "margen_del_plan_greedy_bs": 1983789
+      },
+      {
+        "aperturas": 3,
+        "suma_de_margenes_individuales_bs": 2898861,
+        "margen_del_plan_bs": 2125353,
+        "margen_del_plan_greedy_bs": 2805829
+      },
+      {
+        "aperturas": 4,
+        "suma_de_margenes_individuales_bs": 3780721,
+        "margen_del_plan_bs": 2310498,
+        "margen_del_plan_greedy_bs": 3310431
+      },
+      {
+        "aperturas": 5,
+        "suma_de_margenes_individuales_bs": 4620401,
+        "margen_del_plan_bs": 2590925,
+        "margen_del_plan_greedy_bs": 3724969
+      },
+      {
+        "aperturas": 6,
+        "suma_de_margenes_individuales_bs": 5453462,
+        "margen_del_plan_bs": 2572518,
+        "margen_del_plan_greedy_bs": 4089843
+      },
+      {
+        "aperturas": 7,
+        "suma_de_margenes_individuales_bs": 6275502,
+        "margen_del_plan_bs": 3257260,
+        "margen_del_plan_greedy_bs": 4398332
+      },
+      {
+        "aperturas": 8,
+        "suma_de_margenes_individuales_bs": 7087692,
+        "margen_del_plan_bs": 3076480,
+        "margen_del_plan_greedy_bs": 4680864
+      },
+      {
+        "aperturas": 9,
+        "suma_de_margenes_individuales_bs": 7882599,
+        "margen_del_plan_bs": 2915788,
+        "margen_del_plan_greedy_bs": 4956222
+      },
+      {
+        "aperturas": 10,
+        "suma_de_margenes_individuales_bs": 8668395,
+        "margen_del_plan_bs": 2698345,
+        "margen_del_plan_greedy_bs": 5172432
+      }
+    ]
+  },
+  "explicacion": {
+    "mape_dejando_una_tienda_fuera": 0.0735,
+    "importancia_permutacion": [
+      {
+        "atributo": "troncal_km",
+        "aumento_mape": 0.0323,
+        "desvio": 0.0144,
+        "importancia_impureza": 0.3884,
+        "tiene_efecto_en_la_simulacion": true
+      },
+      {
+        "atributo": "ingreso_1500m",
+        "aumento_mape": 0.0177,
+        "desvio": 0.0076,
+        "importancia_impureza": 0.1954,
+        "tiene_efecto_en_la_simulacion": true
+      },
+      {
+        "atributo": "dist_centro_km",
+        "aumento_mape": 0.0113,
+        "desvio": 0.0049,
+        "importancia_impureza": 0.0766,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "competidores_1km",
+        "aumento_mape": 0.0091,
+        "desvio": 0.0035,
+        "importancia_impureza": 0.0723,
+        "tiene_efecto_en_la_simulacion": true
+      },
+      {
+        "atributo": "competidores_3km",
+        "aumento_mape": 0.0072,
+        "desvio": 0.003,
+        "importancia_impureza": 0.0426,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "primaria_km",
+        "aumento_mape": 0.0071,
+        "desvio": 0.0045,
+        "importancia_impureza": 0.0564,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "poblacion_1500m",
+        "aumento_mape": 0.0024,
+        "desvio": 0.0038,
+        "importancia_impureza": 0.0613,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "log_venta_huff",
+        "aumento_mape": -0.0005,
+        "desvio": 0.0015,
+        "importancia_impureza": 0.057,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "propias_2km",
+        "aumento_mape": -0.0015,
+        "desvio": 0.0008,
+        "importancia_impureza": 0.0173,
+        "tiene_efecto_en_la_simulacion": false
+      },
+      {
+        "atributo": "demanda_3km",
+        "aumento_mape": -0.0021,
+        "desvio": 0.0015,
+        "importancia_impureza": 0.0327,
+        "tiene_efecto_en_la_simulacion": false
+      }
+    ],
+    "dependencia_parcial": [
+      {
+        "atributo": "ingreso_1500m",
+        "valores": [
+          1.0,
+          1.1,
+          1.2,
+          1.3,
+          1.4,
+          1.5,
+          1.6,
+          1.7,
+          1.8,
+          1.9,
+          2.0,
+          2.1,
+          2.2,
+          2.3,
+          2.4,
+          2.5,
+          2.6,
+          2.7,
+          2.8,
+          2.9,
+          3.0,
+          3.1,
+          3.2,
+          3.3,
+          3.4,
+          3.5,
+          3.6,
+          3.7,
+          3.8,
+          3.9,
+          4.0,
+          4.1,
+          4.2,
+          4.3,
+          4.4,
+          4.5,
+          4.6,
+          4.7,
+          4.8,
+          4.9,
+          5.0
+        ],
+        "modelo": [
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0392,
+          -0.0237,
+          0.0035,
+          0.0043,
+          0.0134,
+          0.0157,
+          0.048,
+          0.0482,
+          0.0484,
+          0.0495,
+          0.0495,
+          0.0495,
+          0.0453,
+          0.0404,
+          0.0404,
+          0.04,
+          -0.003,
+          -0.0297,
+          -0.0297,
+          -0.0297,
+          -0.0198,
+          -0.0198,
+          -0.0198,
+          -0.0198,
+          -0.0198
+        ],
+        "simulacion": [
+          -0.3616,
+          -0.3616,
+          -0.3615,
+          -0.3613,
+          -0.361,
+          -0.3604,
+          -0.3594,
+          -0.3576,
+          -0.3545,
+          -0.3492,
+          -0.34,
+          -0.3248,
+          -0.3007,
+          -0.265,
+          -0.2174,
+          -0.1617,
+          -0.1061,
+          -0.0584,
+          -0.0228,
+          0.0013,
+          0.0165,
+          0.0257,
+          0.0311,
+          0.0342,
+          0.036,
+          0.037,
+          0.0375,
+          0.0379,
+          0.038,
+          0.0381,
+          0.0382,
+          0.0382,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383,
+          0.0383
+        ],
+        "rango_tiendas": [
+          2.092,
+          4.995
+        ],
+        "rango_libres": [
+          1.0,
+          4.941
+        ]
+      },
+      {
+        "atributo": "troncal_km",
+        "valores": [
+          0.0,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8,
+          0.85,
+          0.9,
+          0.95,
+          1.0,
+          1.05,
+          1.1,
+          1.15,
+          1.2,
+          1.25,
+          1.3,
+          1.35,
+          1.4,
+          1.45,
+          1.5
+        ],
+        "modelo": [
+          -0.0456,
+          -0.0456,
+          -0.0456,
+          -0.0456,
+          -0.0456,
+          0.0877,
+          0.0877,
+          0.0877,
+          0.0877,
+          0.0898,
+          0.0898,
+          0.0898,
+          0.0898,
+          0.0898,
+          0.0898,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.0965,
+          0.1097,
+          0.1097,
+          0.1104,
+          0.1104,
+          0.1104,
+          0.1104,
+          0.1104,
+          0.1104
+        ],
+        "simulacion": [
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          -0.0438,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062,
+          0.1062
+        ],
+        "rango_tiendas": [
+          0.0,
+          3.039
+        ],
+        "rango_libres": [
+          0.0,
+          2.903
+        ]
+      },
+      {
+        "atributo": "competidores_1km",
+        "valores": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "modelo": [
+          0.0189,
+          0.0155,
+          -0.0007,
+          -0.0361,
+          -0.0361,
+          -0.0361
+        ],
+        "simulacion": [
+          0.06,
+          0.06,
+          -0.02,
+          -0.1,
+          -0.18,
+          -0.18
+        ],
+        "rango_tiendas": [
+          0.0,
+          4.0
+        ],
+        "rango_libres": [
+          0.0,
+          5.0
+        ]
+      }
+    ],
+    "cascada_sitio_1": {
+      "gasto": 13931429,
+      "competencia": -2589421,
+      "fuga": -2813891,
+      "propias": -1469989,
+      "huff": 7058128,
+      "correccion": 108966,
+      "venta": 7167094,
+      "canibalizacion": -1200870,
+      "neta": 5966224
+    }
+  },
+  "replicas": {
+    "ciudades": 30,
+    "semillas_probadas": 34,
+    "metodos": [
+      {
+        "id": "modelo",
+        "nombre": "Modelo elegido por la validación",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 171253,
+        "arrepentimiento_mediano_bs": 108293,
+        "arrepentimiento_p90_bs": 446238,
+        "arrepentimiento_relativo_medio": 0.1229,
+        "elige_el_mejor": 8,
+        "elige_uno_de_los_3_mejores": 17,
+        "modelo_gana": 0,
+        "modelo_empata": 30,
+        "modelo_pierde": 0
+      },
+      {
+        "id": "huff",
+        "nombre": "Solo gravedad (Huff calibrado)",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 320534,
+        "arrepentimiento_mediano_bs": 297457,
+        "arrepentimiento_p90_bs": 567974,
+        "arrepentimiento_relativo_medio": 0.221,
+        "elige_el_mejor": 2,
+        "elige_uno_de_los_3_mejores": 9,
+        "modelo_gana": 15,
+        "modelo_empata": 12,
+        "modelo_pierde": 3
+      },
+      {
+        "id": "ridge",
+        "nombre": "Huff + Ridge",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 228781,
+        "arrepentimiento_mediano_bs": 244683,
+        "arrepentimiento_p90_bs": 470551,
+        "arrepentimiento_relativo_medio": 0.1599,
+        "elige_el_mejor": 6,
+        "elige_uno_de_los_3_mejores": 12,
+        "modelo_gana": 8,
+        "modelo_empata": 19,
+        "modelo_pierde": 3
+      },
+      {
+        "id": "gbm",
+        "nombre": "Huff + gradient boosting",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 146194,
+        "arrepentimiento_mediano_bs": 127100,
+        "arrepentimiento_p90_bs": 300435,
+        "arrepentimiento_relativo_medio": 0.103,
+        "elige_el_mejor": 9,
+        "elige_uno_de_los_3_mejores": 17,
+        "modelo_gana": 5,
+        "modelo_empata": 18,
+        "modelo_pierde": 7
+      },
+      {
+        "id": "conservador",
+        "nombre": "Conservador (extremo bajo del intervalo)",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 210630,
+        "arrepentimiento_mediano_bs": 159805,
+        "arrepentimiento_p90_bs": 479446,
+        "arrepentimiento_relativo_medio": 0.1495,
+        "elige_el_mejor": 6,
+        "elige_uno_de_los_3_mejores": 13,
+        "modelo_gana": 6,
+        "modelo_empata": 22,
+        "modelo_pierde": 2
+      },
+      {
+        "id": "regla",
+        "nombre": "Regla simple",
+        "ciudades": 30,
+        "arrepentimiento_medio_bs": 920341,
+        "arrepentimiento_mediano_bs": 808721,
+        "arrepentimiento_p90_bs": 1276893,
+        "arrepentimiento_relativo_medio": 0.5952,
+        "elige_el_mejor": 0,
+        "elige_uno_de_los_3_mejores": 0,
+        "modelo_gana": 30,
+        "modelo_empata": 0,
+        "modelo_pierde": 0
+      }
+    ],
+    "cobertura_jackknife": {
+      "nivel": 0.9,
+      "media": 0.8636,
+      "minima": 0.6168,
+      "maxima": 0.9979
+    },
+    "prob_sitio_1_mejor": {
+      "estimada_media": 0.4966,
+      "frecuencia_real": 0.5
+    },
+    "lista_corta": {
+      "sitios": 10,
+      "ciudades_con_el_mejor_dentro": 14,
+      "arrepentimiento_mediano_bs": 20532,
+      "arrepentimiento_medio_bs": 73676
+    },
+    "sitio_1": {
+      "ciudades_con_la_venta_en_su_intervalo": 25,
+      "arrepentimiento_esperado_medio_bs": 108055,
+      "arrepentimiento_en_el_ranking_medio_bs": 97577,
+      "ciudades_en_que_supera_lo_esperado": 9
+    }
+  }
+}

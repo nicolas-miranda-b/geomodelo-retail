@@ -20,6 +20,7 @@ from geomodelo.formato import bs, decimal, pct
 from geomodelo.geo import zona
 from geomodelo.pipeline import Resultado
 from geomodelo.sensibilidad import Quiebre, Sensibilidad
+from geomodelo.ventas import Metricas
 
 
 @dataclass(frozen=True)
@@ -156,8 +157,26 @@ def _multiplicador(t: float) -> str:
     return f"×{decimal(t, 2)}"
 
 
-def dato_de_campo(res: Resultado, sens: Sensibilidad, fichas: tuple[Ficha, ...]) -> str:
-    """El quiebre más cercano, dicho como un dato que se puede ir a buscar antes de firmar."""
+def grado_del_error(caida: float, error: float) -> str:
+    """Una caída de venta frente a un error medio: «Es menos que el error», «Es del orden del...» o «Es más que...»."""
+    if caida < 0.7 * error:
+        return "Es menos que el error"
+    if caida <= 1.3 * error:
+        return "Es del orden del error"
+    return "Es más que el error"
+
+
+def dato_de_campo(
+    res: Resultado, sens: Sensibilidad, fichas: tuple[Ficha, ...], error_libres: Metricas | None = None
+) -> str:
+    """El quiebre más cercano, dicho como un dato que se puede ir a buscar antes de firmar.
+
+    La caída de venta que cambia la decisión se compara con el error del modelo. Sin ``error_libres``,
+    con el de la validación dejando una tienda fuera (lo único que se conoce en un proyecto real, y lo
+    que lleva la clave ``comparacion.dato_campo`` de la página). Con ``error_libres`` (el error contra
+    la verdad de la simulación en los hexágonos sin tienda), con ese: es el error que corresponde a un
+    local nuevo, y es el que usa el README.
+    """
     q = sens.mas_cercano()
     lider = fichas[0]
     bajo, alto = res.params.sensibilidad.rango_quiebre
@@ -170,16 +189,19 @@ def dato_de_campo(res: Resultado, sens: Sensibilidad, fichas: tuple[Ficha, ...])
     conviene = f"conviene el sitio {rival.puesto} ({rival.zona.lower()})"
     if q.factor == "venta_sitio" and q.umbral is not None and q.multiplicador is not None:
         caida, mape = 1 - q.multiplicador, res.validacion.metricas[res.validacion.elegido].mape
-        if caida < 0.7 * mape:
-            error = "Es menos que el error medio del modelo con una tienda que no vio"
-        elif caida <= 1.3 * mape:
-            error = "Es del orden del error medio del modelo con una tienda que no vio"
+        grado = grado_del_error(caida, mape if error_libres is None else error_libres.mape)
+        if error_libres is None:
+            error = f"{grado} medio del modelo con una tienda que no vio (MAPE {pct(mape)})"
         else:
-            error = "Es más que el error medio del modelo con una tienda que no vio"
+            error = (
+                f"{grado} del modelo donde no hay tiendas (MAPE {pct(error_libres.mape)} contra la verdad "
+                f"de la simulación, con sesgo de {pct(error_libres.sesgo, signo=True)}; el {pct(mape)} de la "
+                "validación dejando una tienda fuera solo mide entre tiendas)"
+            )
         frase = (
             f"Si la venta nueva real del sitio 1 resulta un {pct(caida)} menor que la estimada "
             f"(menos de {bs(q.umbral)} al mes en vez de {bs(lider.venta)}), {conviene}. "
-            f"{error} (MAPE {pct(mape)}): el dato que hay que ir a buscar es el potencial de venta del sitio "
+            f"{error}: el dato que hay que ir a buscar es el potencial de venta del sitio "
             "(un conteo de tráfico frente al local, una encuesta de gasto en el barrio)"
         )
         alquiler = _quiebre(sens, "alquiler_sitio", q.puesto_rival)

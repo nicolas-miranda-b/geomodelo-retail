@@ -135,6 +135,19 @@ def ubicar_tiendas(grilla: Grilla, params: Parametros, rng: np.random.Generator)
     )
 
 
+def efectos_ventas(
+    troncal_km: NDArray[np.float64], ingreso_area: NDArray[np.float64], competidores_1km: NDArray[np.float64]
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Los tres efectos (en logaritmo) que la simulación le pone a la venta de un local: visibilidad, ingreso
+    del área y saturación. Es la regla con que se generan las ventas "observadas" y, en ``verdad.py``, la
+    venta que tendría un local nuevo: una sola fórmula para las dos cosas.
+    """
+    visibilidad = np.where(troncal_km >= UMBRAL_TRONCAL_KM, EFECTO_VISIBILIDAD, 0.0)
+    ingreso = EFECTO_INGRESO * np.tanh((ingreso_area - CENTRO_INGRESO) / ANCHO_INGRESO)
+    saturacion = -np.minimum(EFECTO_SATURACION * np.maximum(competidores_1km - 1, 0), TOPE_SATURACION)
+    return visibilidad, ingreso, saturacion
+
+
 def simular_ventas_observadas(
     venta_huff: NDArray[np.float64],
     troncal_km: NDArray[np.float64],
@@ -152,9 +165,7 @@ def simular_ventas_observadas(
       (guerra de precios que el reparto de Huff no captura);
     * ruido normal de desvío 0,07: lo que ningún atributo explica.
     """
-    visibilidad = np.where(troncal_km >= UMBRAL_TRONCAL_KM, EFECTO_VISIBILIDAD, 0.0)
-    ingreso = EFECTO_INGRESO * np.tanh((ingreso_area - CENTRO_INGRESO) / ANCHO_INGRESO)
-    saturacion = -np.minimum(EFECTO_SATURACION * np.maximum(competidores_1km - 1, 0), TOPE_SATURACION)
+    visibilidad, ingreso, saturacion = efectos_ventas(troncal_km, ingreso_area, competidores_1km)
     ruido = rng.normal(0.0, RUIDO_VENTAS, size=len(venta_huff))
     venta = venta_huff * np.exp(visibilidad + ingreso + saturacion + ruido)
     return VentasObservadas(

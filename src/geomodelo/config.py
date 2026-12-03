@@ -26,6 +26,11 @@ DIR_WEB = Path("outputs/web")
 # Flujo del generador aleatorio para el ruido del alquiler. Es un generador aparte,
 # derivado de la semilla, para no mover ninguna extracción de la demo publicada.
 FLUJO_ALQUILER = 1
+# Otros dos generadores aparte, por la misma razón: el ruido que tendría un local nuevo en cada hexágono
+# (la "verdad" de la simulación, ``verdad.py``) y los sorteos de la simulación de la incertidumbre.
+FLUJO_VERDAD = 2
+FLUJO_INCERTIDUMBRE = 3
+FLUJO_EXPLICACION = 4  # las permutaciones de la importancia por permutación (``explicacion.py``)
 
 
 @dataclass(frozen=True)
@@ -81,6 +86,30 @@ class SupuestosSensibilidad:
 
 
 @dataclass(frozen=True)
+class SupuestosAnalisis:
+    """Tamaño de los análisis que se suman a la decisión: incertidumbre, varias aperturas y réplicas."""
+
+    nivel_intervalo: float = 0.90  # nivel nominal de los intervalos de predicción (jackknife+)
+    simulaciones: int = 20_000  # sorteos para la probabilidad de que cada sitio sea el mejor
+    # Niveles en que se mide la cobertura real de los intervalos contra la verdad de la simulación
+    niveles_cobertura: tuple[float, ...] = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
+    aperturas: int = 10  # hasta cuántas aperturas se planifican en conjunto
+    aperturas_exactas: int = 4  # hasta qué tamaño de plan se compara con el óptimo exacto
+    instancia_exacta: int = 30  # candidatos de la instancia chica en que se enumeran todos los planes
+    replicas: int = 30  # ciudades simuladas (otras semillas) en que se repite la decisión
+
+    def __post_init__(self) -> None:
+        if not 0.5 <= self.nivel_intervalo < 1:
+            raise ValueError("el nivel de los intervalos es una fracción entre 0,5 y 1")
+        if self.simulaciones < 100:
+            raise ValueError("la simulación de la incertidumbre necesita al menos 100 sorteos")
+        if not 1 <= self.aperturas_exactas <= self.aperturas:
+            raise ValueError("el plan exacto no puede tener más aperturas que el plan")
+        if self.instancia_exacta < self.aperturas_exactas or self.replicas < 0:
+            raise ValueError("la instancia exacta tiene que alcanzar para el plan y las réplicas no son negativas")
+
+
+@dataclass(frozen=True)
 class Parametros:
     """Parámetros de un escenario. Los de prueba usan una ciudad más chica."""
 
@@ -115,6 +144,7 @@ class Parametros:
     n_comparar: int = 3
     radio_poblacion_regla_km: float = 2.0  # la regla simple mira la población a 2 km
     sensibilidad: SupuestosSensibilidad = field(default_factory=SupuestosSensibilidad)
+    analisis: SupuestosAnalisis = field(default_factory=SupuestosAnalisis)
 
     def __post_init__(self) -> None:
         if self.poblacion not in FUENTES_POBLACION:
@@ -133,4 +163,14 @@ class Parametros:
 
 def escenario_chico(semilla: int = SEMILLA, poblacion: str = "censo") -> Parametros:
     """Una ciudad de 4 km de radio con 8 tiendas propias y 12 de la competencia (pruebas y CI)."""
-    return Parametros(semilla=semilla, poblacion=poblacion, radio_km=4.0, n_propias=8, n_competencia=12, n_mejores=4)
+    return Parametros(
+        semilla=semilla,
+        poblacion=poblacion,
+        radio_km=4.0,
+        n_propias=8,
+        n_competencia=12,
+        n_mejores=4,
+        analisis=SupuestosAnalisis(
+            simulaciones=2_000, aperturas=4, aperturas_exactas=3, instancia_exacta=12, replicas=3
+        ),
+    )

@@ -10,7 +10,7 @@ import pytest
 
 from geomodelo.censo import ESTADOS, POBLACION_OFICIAL, SIN_DATO, SIN_MANZANOS, cargar_censo
 from geomodelo.cobertura import RADIO_CERCA_KM, evaluar
-from geomodelo.config import Parametros, escenario_chico
+from geomodelo.config import escenario_chico
 from geomodelo.decision import Decision, decidir
 from geomodelo.pipeline import Resultado, ejecutar, reejecutar
 from geomodelo.reporte import bloque_cobertura
@@ -21,15 +21,8 @@ from geomodelo.web import geomodelo_json
 RAIZ = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture(scope="module")
-def completo(vias: list[Via]) -> Resultado:
-    """La ciudad entera, que es donde hay hexágonos sin dato (la chica no tiene ninguno)."""
-    return ejecutar(Parametros(), vias)
-
-
-@pytest.fixture(scope="module")
-def decision(completo: Resultado) -> Decision:
-    return decidir(completo)
+# La ciudad entera (``completo`` y ``decision``, en conftest.py) es donde hay hexágonos sin dato: la chica
+# no tiene ninguno.
 
 
 def test_la_tabla_dice_cuanta_gente_no_ubica() -> None:
