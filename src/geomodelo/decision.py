@@ -9,8 +9,8 @@
 5. intervalos de predicción y probabilidad de que cada sitio sea el mejor (``incertidumbre.py``);
 6. el plan de varias aperturas con la canibalización entre ellas (``aperturas.py``);
 7. importancia, dependencia parcial y la cascada del sitio 1 (``explicacion.py``);
-8. el contraste con la verdad de la simulación (``verdad.py``) y la decisión repetida en otras
-   ciudades simuladas (``replicas.py``).
+8. el contraste con la verdad de la simulación (``verdad.py``), el veredicto del sitio 1 contra ella
+   (``veredicto.py``) y la decisión repetida en otras ciudades simuladas (``replicas.py``).
 
 Del 5 al 8 solo con el modelo de ventas (``corregido``). Es determinista: misma corrida, misma decisión.
 """
@@ -21,7 +21,17 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from geomodelo import aperturas, cobertura, explicacion, incertidumbre, linea_base, replicas, sensibilidad, verdad
+from geomodelo import (
+    aperturas,
+    cobertura,
+    explicacion,
+    incertidumbre,
+    linea_base,
+    replicas,
+    sensibilidad,
+    verdad,
+    veredicto,
+)
 from geomodelo.aperturas import Plan
 from geomodelo.cobertura import Cobertura
 from geomodelo.comparacion import Comparacion, Ficha, comparar, ficha
@@ -32,6 +42,7 @@ from geomodelo.pipeline import Resultado
 from geomodelo.replicas import Replicas
 from geomodelo.sensibilidad import Sensibilidad
 from geomodelo.verdad import Contraste, Verdad
+from geomodelo.veredicto import Veredicto
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,7 @@ class Analisis:
     plan: Plan
     explicacion: Explicacion
     replicas: Replicas
+    veredicto: Veredicto
 
 
 @dataclass(frozen=True)
@@ -58,13 +70,16 @@ class Decision:
 
 def analizar(res: Resultado) -> Analisis:
     ver = verdad.calcular(res)
+    contraste = verdad.contrastar(res, ver)
+    inc = incertidumbre.estimar(res, ver)
     return Analisis(
         verdad=ver,
-        contraste=verdad.contrastar(res, ver),
-        incertidumbre=incertidumbre.estimar(res, ver),
+        contraste=contraste,
+        incertidumbre=inc,
         plan=aperturas.planificar(res, np.exp(ver.log_correccion)),
         explicacion=explicacion.explicar(res),
         replicas=replicas.replicar(res),
+        veredicto=veredicto.evaluar(res, ver, contraste, inc),
     )
 
 

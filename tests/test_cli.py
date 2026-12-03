@@ -92,7 +92,8 @@ def test_readme_con_todos_los_bloques(tmp_path: Path, vias: list[Via], resultado
     texto = readme.read_text(encoding="utf-8")
     assert "viejo" not in texto
     assert texto.count("texto a mano") == len(BLOQUES)
-    assert "Abrir en el sitio 1" in texto
+    assert "El sitio que elige el modelo: sitio 1" in texto
+    assert "**Recomendación: " in texto  # el bloque titular
     assert "La regla:" in texto
     # Sin el bloque principal no se toca nada.
     otro = tmp_path / "OTRO.md"

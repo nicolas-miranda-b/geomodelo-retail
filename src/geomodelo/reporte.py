@@ -10,7 +10,9 @@
 * las figuras del análisis (``figuras_analisis.py``): incertidumbre, calibración, aperturas, mapa del
   plan, cascada, importancia, dependencia parcial y réplicas;
 * ``outputs/reporte.md``: las cifras, en tablas;
-* los bloques de cifras del ``README.md`` (entre las marcas ``<!-- cifras... -->``).
+* los bloques de cifras del ``README.md`` (entre las marcas ``<!-- cifras... -->``): el titular
+  (``cifras-titular``, lo primero que se lee), el principal (la recomendación en detalle) y uno por
+  sección.
 
 Ninguna cifra ni frase de los bloques está escrita a mano: salen de la corrida.
 """
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import math
 import re
+import textwrap
 from collections.abc import Callable
 from pathlib import Path
 
@@ -48,13 +51,21 @@ from geomodelo.grilla import contorno
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
 from geomodelo.reporte_analisis import (
+    RECOMENDACION_EN,
     bloque_aperturas,
     bloque_explicacion,
     bloque_incertidumbre,
     bloque_tecnicas,
+    bloque_titular,
     bloque_verdad,
+    dato_campo,
+    error_ingles,
     frase_ingles,
-    parrafo_recomendacion,
+    linea_base_verdad,
+    nota_sensibilidad,
+    parrafos_recomendacion,
+    regla_ingles,
+    veredicto_ingles,
 )
 from geomodelo.salidas import AVISO_COSTOS, AVISO_VERDAD, aviso, cambio_margen, mismos_sitios
 from geomodelo.sensibilidad import FACTORES, NOMBRE_FACTOR, Escenario, Quiebre
@@ -73,8 +84,10 @@ SUMA, RESTA, TOTAL = SERIE_1, COMPETENCIA, RAMPA[-1]
 MAPA_COLOR = LinearSegmentedColormap.from_list("secuencial_azul", RAMPA)
 MARCA_INICIO, MARCA_FIN = "<!-- cifras:inicio -->", "<!-- cifras:fin -->"
 FIGURAS = ("demanda.png", "venta_neta.png", "validacion.png", "comparacion.png", "sensibilidad.png")
-# Bloques del README: el principal (la recomendación) y uno por sección con cifras.
+# Bloques del README: el titular (lo primero que se lee), el principal (la recomendación en detalle) y uno
+# por sección con cifras.
 BLOQUES = (
+    "titular",
     "",
     "ingles",
     "datos",
@@ -310,7 +323,7 @@ def figura_validacion(res: Resultado, ruta: Path) -> None:
     tope = float(max(real.max(), *(p.max() / 1e6 for p in v.predicciones.values()))) * 1.08
     piso = float(min(real.min(), *(p.min() / 1e6 for p in v.predicciones.values()))) * 0.92
     figura, ejes = plt.subplots(1, len(MODELOS), figsize=(10.5, 4.0), dpi=150, sharex=True, sharey=True)
-    figura.subplots_adjust(left=0.07, right=0.98, top=0.76, bottom=0.2, wspace=0.12)
+    figura.subplots_adjust(left=0.07, right=0.98, top=0.76, bottom=0.23, wspace=0.12)
     linea = np.array([piso, tope])
     for eje, modelo in zip(ejes, MODELOS, strict=True):
         pred = v.predicciones[modelo] / 1e6
@@ -357,22 +370,25 @@ def figura_validacion(res: Resultado, ruta: Path) -> None:
         fontsize=8.5,
         color=TINTA_2,
     )
-    figura.text(0.07, 0.03, aviso(res), fontsize=7, color=TINTA_2)
+    _texto_abajo(figura, aviso(res))
     figura.savefig(ruta)
     plt.close(figura)
 
 
-def _texto_abajo(figura: Figure, *lineas: str) -> None:
-    """Avisos al pie de una figura, en una línea cada uno."""
+def _texto_abajo(figura: Figure, *avisos: str, x: float = 0.07) -> None:
+    """Avisos al pie de una figura, partidos para que entren en su ancho (no se cortan a la derecha)."""
+    ancho = round(16 * figura.get_figwidth() * (1 - x - 0.02))  # caracteres por línea a 7 puntos
+    lineas = [linea for texto in avisos for linea in textwrap.wrap(texto, ancho)]
+    alto = figura.get_figheight()
     for i, linea in enumerate(lineas):
-        figura.text(0.07, 0.03 + 0.03 * (len(lineas) - 1 - i), linea, fontsize=7, color=TINTA_2)
+        figura.text(x, (0.1 + 0.15 * (len(lineas) - 1 - i)) / alto, linea, fontsize=7, color=TINTA_2)
 
 
 def figura_comparacion(res: Resultado, dec: Decision, ruta: Path) -> None:
     """De la venta al margen de contribución en cada sitio comparado (un puente por sitio)."""
     fichas = dec.comparacion.fichas
     figura, ejes = plt.subplots(1, len(fichas), figsize=(10.5, 5.2), dpi=150, sharey=True, squeeze=False)
-    figura.subplots_adjust(left=0.07, right=0.98, top=0.74, bottom=0.30, wspace=0.10)
+    figura.subplots_adjust(left=0.07, right=0.98, top=0.74, bottom=0.33, wspace=0.10)
     etiquetas = ("Margen\nbruto", "Canibali-\nzación", "Alquiler", "Personal y\nservicios", "Margen de\ncontrib.")
     tope = max(f.margen_venta for f in fichas) / 1e3
     separacion = 0.02 * tope
@@ -431,7 +447,7 @@ def figura_comparacion(res: Resultado, dec: Decision, ruta: Path) -> None:
     figura.text(
         0.07,
         0.94,
-        f"El sitio 1 deja {bs(primero.margen - segundo.margen)} más al mes que el sitio 2",
+        f"Según el modelo, el sitio 1 deja {bs(primero.margen - segundo.margen)} más al mes que el sitio 2",
         fontsize=12,
         color=TINTA,
         weight="bold",
@@ -509,7 +525,7 @@ def figura_sensibilidad(res: Resultado, dec: Decision, ruta: Path) -> None:
         ("Ventaja del sitio 1 sobre el sitio 2", lambda e: e.margen_sitios[0] - e.margen_sitios[1]),
     ]
     figura, ejes = plt.subplots(1, 2, figsize=(10.5, 4.4), dpi=150, sharey=True)
-    figura.subplots_adjust(left=0.17, right=0.97, top=0.72, bottom=0.22, wspace=0.12)
+    figura.subplots_adjust(left=0.17, right=0.97, top=0.72, bottom=0.25, wspace=0.12)
     for eje, (titulo, medida) in zip(ejes, medidas, strict=True):
         base = medida(filas[0][2]) / 1e3
         valores = [medida(e) / 1e3 for _, bajo, _, alto in filas for e in (bajo, alto)]
@@ -566,7 +582,7 @@ def figura_sensibilidad(res: Resultado, dec: Decision, ruta: Path) -> None:
     total = len(dec.sensibilidad.escenarios)
     cambios = sum(e.cambia for e in dec.sensibilidad.escenarios)
     titulo = (
-        "El sitio 1 gana con cada supuesto movido"
+        "Dentro del modelo, el sitio 1 gana con cada supuesto movido"
         if cambios == 0
         else f"El ganador cambia en {cambios} de {total} escenarios"
     )
@@ -591,8 +607,7 @@ def figura_sensibilidad(res: Resultado, dec: Decision, ruta: Path) -> None:
         handlelength=1.0,
         columnspacing=1.4,
     )
-    figura.text(0.03, 0.06, aviso(res), fontsize=7, color=TINTA_2)
-    figura.text(0.03, 0.03, AVISO_COSTOS, fontsize=7, color=TINTA_2)
+    _texto_abajo(figura, aviso(res), AVISO_COSTOS, x=0.03)
     figura.savefig(ruta)
     plt.close(figura)
 
@@ -686,34 +701,37 @@ def tabla_comparacion(dec: Decision) -> str:
 
 
 def bloque_recomendacion(res: Resultado, dec: Decision) -> str:
-    """La recomendación, por qué gana, qué la cambiaría, los tres sitios y el ranking."""
+    """La recomendación en detalle: el sitio que elige el modelo, por qué, qué la cambiaría y cuánto creerle."""
     c, comp, base = res.costos, dec.comparacion, dec.linea_base
     uno = comp.fichas[0]
     regla = (
-        f" Siguiendo la regla simple (ver «Línea base») se dejarían de ganar {bs(base.perdida_mes)} al mes."
+        f" Según el modelo (cifra estimada), con la regla simple se dejarían de ganar {bs(base.perdida_mes)} al mes "
+        "(ver «Línea base»)."
         if base is not None
         else ""
     )
     otros = [f"Al sitio {f.puesto} ({f.zona.lower()}) le saca {bs(uno.margen - f.margen)}." for f in comp.fichas[2:]]
+    estimadas = " Todas son cifras estimadas por el modelo." if dec.analisis is not None else ""
     lineas = [
         f"Semilla {res.params.semilla}. Montos en **Bs al mes** (horizonte mensual, con el local ya maduro); "
         f"alquiler en Bs por m² al mes. **{_origen_corto(res)}**",
         "",
-        f"**Abrir en el sitio 1: {uno.zona.lower()}** (hexágono H3 `{uno.h3}`). Deja un margen de "
-        f"contribución de **{bs(uno.margen)} al mes**: venta neta de {bs(uno.neta)} × {pct(c.margen_bruto, 0)} "
-        f"de margen bruto, menos {bs(uno.alquiler_mes)} de alquiler (Bs {decimal(uno.alquiler_m2, 0)} por m² × "
-        f"{miles(c.local_m2)} m²) y {bs(c.costo_fijo)} de personal y servicios.{regla}",
+        f"**El sitio que elige el modelo: sitio 1, {uno.zona.lower()}** (hexágono H3 `{uno.h3}`). Margen de "
+        f"contribución estimado de **{bs(uno.margen)} al mes**: venta neta de {bs(uno.neta)} × "
+        f"{pct(c.margen_bruto, 0)} de margen bruto, menos {bs(uno.alquiler_mes)} de alquiler (Bs "
+        f"{decimal(uno.alquiler_m2, 0)} por m² × {miles(c.local_m2)} m²) y {bs(c.costo_fijo)} de personal y "
+        f"servicios.{regla}",
         "",
-        f"**Por qué gana.** {comp.por_que} {' '.join(otros)}".rstrip(),
+        f"**Por qué gana en el modelo.** {comp.por_que} {' '.join(otros)}".rstrip() + estimadas,
         "",
-        f"**Qué dato de campo cambiaría la decisión.** {comp.dato_campo}",
+        f"**Qué dato de campo cambiaría la decisión.** {dato_campo(res, dec)}",
         "",
-        *([parrafo, ""] if (parrafo := parrafo_recomendacion(res, dec)) else []),
-        f"**Los {len(comp.fichas)} mejores sitios por margen, lado a lado:**",
+        *(linea for parrafo in parrafos_recomendacion(res, dec) for linea in (parrafo, "")),
+        f"**Los {len(comp.fichas)} mejores sitios por margen estimado, lado a lado:**",
         "",
         tabla_comparacion(dec),
         "",
-        f"**Los {len(res.mejores_margen)} mejores sitios por margen** (separados al menos "
+        f"**Los {len(res.mejores_margen)} mejores sitios por margen estimado** (separados al menos "
         f"{decimal(res.params.separacion_ranking_km)} km, sin celdas que ya tienen tienda; la columna «puesto por "
         "venta neta» es el ranking sin costos):",
         "",
@@ -909,17 +927,24 @@ def bloque_linea_base(res: Resultado, dec: Decision) -> str:
         *FILAS_SITIO[1:],
     ]
     regla_texto = texto_regla(base)
+    verdad = linea_base_verdad(dec)
     lineas = [
         f"La regla: **{regla_texto}**. X = {decimal(base.distancia_minima_km)} km, la {CRITERIO_DISTANCIA}.",
+        "",
+        "Las cifras de la tabla son las que estima el modelo"
+        + ("; la última fila, la verdad de la simulación." if verdad is not None else "."),
         "",
         _fila("", "Regla simple", "Modelo (sitio 1)"),
         "|---|---:|---:|",
         *_columnas([regla, modelo], filas),
+        *([verdad[0]] if verdad is not None else []),
         "",
-        f"Siguiendo la regla se dejan de ganar **{bs(base.perdida_mes)} al mes** de margen de contribución "
-        f"({pct(base.perdida_mes / modelo.margen, 0)} del margen del sitio 1). El sitio de la regla queda en el "
-        f"**puesto {miles(base.puesto_regla)} de {miles(base.libres)}** hexágonos libres ordenados por margen. "
+        f"**Según el modelo** (cifras estimadas), siguiendo la regla se dejan de ganar **{bs(base.perdida_mes)} al "
+        f"mes** de margen de contribución ({pct(base.perdida_mes / modelo.margen, 0)} del margen estimado del sitio "
+        f"1). El sitio de la regla queda en el **puesto {miles(base.puesto_regla)} de {miles(base.libres)}** "
+        "hexágonos libres ordenados por margen estimado. "
         + por_que_gana(modelo, regla, "sitio del modelo", "sitio de la regla"),
+        *(["", verdad[1]] if verdad is not None else []),
     ]
     return "\n".join(lineas)
 
@@ -989,8 +1014,9 @@ def bloque_sensibilidad(res: Resultado, dec: Decision) -> str:
         else f"Moviendo un supuesto a la vez, el ganador **cambia en {len(cambios)} de {len(escenarios)} escenarios**."
     )
     lineas = [
-        f"{resumen} El margen del sitio 1 va de {bs(min(margenes))} a {bs(max(margenes))} al mes; lo que más lo "
-        f"mueve es {NOMBRE_CORTO[mayor[0]]} ({_valor(mayor[1])}: {bs(mayor[1].margen_sitios[0])}; "
+        f"{resumen}{nota_sensibilidad(dec)} El margen del sitio 1 va de {bs(min(margenes))} a "
+        f"{bs(max(margenes))} al mes; lo que más lo mueve es {NOMBRE_CORTO[mayor[0]]} "
+        f"({_valor(mayor[1])}: {bs(mayor[1].margen_sitios[0])}; "
         f"{_valor(mayor[3])}: {bs(mayor[3].margen_sitios[0])}). Su ventaja sobre el sitio 2 no baja de "
         f"{bs(ventaja_min)} al mes.",
         "",
@@ -1031,7 +1057,7 @@ def bloque_sensibilidad(res: Resultado, dec: Decision) -> str:
                 NOMBRE_FACTOR[q.factor], _contra(res, q), quiebre, _en_el_quiebre(q), "**sí**" if q.en_rango else "no"
             )
         )
-    lineas += ["", f"**El quiebre más cercano.** {dec.comparacion.dato_campo}"]
+    lineas += ["", f"**El quiebre más cercano.** {dato_campo(res, dec)}"]
     return "\n".join(lineas)
 
 
@@ -1048,34 +1074,53 @@ def _zona_en(texto: str) -> str:
 
 
 def bloque_ingles(res: Resultado, dec: Decision) -> str:
-    """El resumen en inglés, con las mismas cifras que el bloque principal."""
+    """El resumen en inglés: lo mismo que dicen el titular y la recomendación, con las mismas cifras."""
     c, comp, sens, base = res.costos, dec.comparacion, dec.sensibilidad, dec.linea_base
     uno = comp.fichas[0]
+    auditado = dec.analisis is not None  # con el modelo de ventas hay verdad de la simulación con qué medir
     cambios = sum(e.cambia for e in sens.escenarios)
     escenarios = (
-        f"It stays the winner in all {len(sens.escenarios)} one-at-a-time scenarios"
+        f"{'Within the model, site 1' if auditado else 'It'} stays the winner in all {len(sens.escenarios)} "
+        "one-at-a-time scenarios"
         if cambios == 0
-        else f"The winner changes in {cambios} of {len(sens.escenarios)} one-at-a-time scenarios"
+        else f"{'Within the model, the' if auditado else 'The'} winner changes in {cambios} of "
+        f"{len(sens.escenarios)} one-at-a-time scenarios"
     )
     s = res.params.sensibilidad
-    lineas = [
-        f"**Recommendation** (seed {res.params.semilla}; {_origen_ingles(res)}; amounts in bolivianos "
-        f"per month): open at site 1, {_zona_en(uno.zona)}, with a contribution margin of "
+    rangos = (
+        f"(rent ±{round(100 * s.alquiler)} %, spending ±{round(100 * s.demanda)} %, Huff distance exponent "
+        f"±{round(100 * s.exponente)} %)"
+    )
+    sitio = (
+        f"site 1, {_zona_en(uno.zona)}, with {'an estimated' if auditado else 'a'} contribution margin of "
         f"**{_bs_en(uno.margen)} per month** (net sales {_bs_en(uno.neta)} × {round(100 * c.margen_bruto)} % "
-        f"gross margin, minus {_bs_en(uno.alquiler_mes)} rent and {_bs_en(c.costo_fijo)} staff and utilities). "
-        f"{escenarios} (rent ±{round(100 * s.alquiler)} %, spending ±{round(100 * s.demanda)} %, Huff distance "
-        f"exponent ±{round(100 * s.exponente)} %).",
-    ]
+        f"gross margin, minus {_bs_en(uno.alquiler_mes)} rent and {_bs_en(c.costo_fijo)} staff and utilities)"
+    )
+    cabeza = f"**Recommendation** (seed {res.params.semilla}; {_origen_ingles(res)}; amounts in bolivianos per month): "
+    if auditado:
+        lineas = [
+            f"{cabeza}{RECOMENDACION_EN}. The model picks {sitio}.",
+            veredicto_ingles(res, dec),
+            f"{escenarios} {rangos}; these move assumptions, not the error of the sales estimate.",
+        ]
+    else:
+        lineas = [f"{cabeza}open at {sitio}. {escenarios} {rangos}."]
     q = sens.mas_cercano()
     if q is not None and q.multiplicador is not None and q.umbral is not None:
         if q.factor == "venta_sitio":
             mape = res.validacion.metricas[res.validacion.elegido].mape
-            lineas.append(
-                f"The nearest tipping point: if site 1's actual new sales come in {100 * (1 - q.multiplicador):.1f} % "
-                f"below the estimate, site {q.puesto_rival} wins; the sales model's leave-one-store-out error is "
-                f"{100 * mape:.1f} % (MAPE), so the field check that matters is the site's sales potential, not the "
-                f"rent."
+            caida = 1 - q.multiplicador
+            quiebre = (
+                f"The nearest tipping point: if site 1's actual new sales come in {100 * caida:.1f} % "
+                f"below the estimate, site {q.puesto_rival} wins"
             )
+            if auditado:
+                lineas.append(f"{quiebre}. {error_ingles(res, dec, caida)}")
+            else:
+                lineas.append(
+                    f"{quiebre}; the sales model's leave-one-store-out error is {100 * mape:.1f} % (MAPE), so the "
+                    "field check that matters is the site's sales potential, not the rent."
+                )
         elif q.factor == "alquiler_sitio":
             lineas.append(
                 f"The nearest tipping point: if site 1's actual rent exceeds Bs {round(q.umbral)} per m² "
@@ -1089,8 +1134,9 @@ def bloque_ingles(res: Resultado, dec: Decision) -> str:
     if base is not None:
         lineas.append(
             f"A simple rule of thumb ({base.radio_poblacion_km:.1f} km catchment with the most people, no own store "
-            f"closer than {base.distancia_minima_km:.1f} km) picks a site ranked {base.puesto_regla} of {base.libres} "
-            f"and leaves {_bs_en(base.perdida_mes)} per month on the table."
+            f"closer than {base.distancia_minima_km:.1f} km) picks a site the model ranks {base.puesto_regla} of "
+            f"{base.libres} and, by the model's estimate, leaves {_bs_en(base.perdida_mes)} per month on the table"
+            f"{regla_ingles(dec)}."
         )
     if frase := frase_ingles(res, dec):
         lineas.append(frase)
@@ -1103,6 +1149,7 @@ NOMBRE_EN = {"alquiler": "rent", "demanda": "spending"}
 def bloques(res: Resultado, dec: Decision) -> dict[str, str]:
     """Contenido de cada bloque del README, por nombre (el principal es ""), en el orden de ``BLOQUES``."""
     contenido = {
+        "titular": bloque_titular(res, dec),
         "": bloque_recomendacion(res, dec),
         "ingles": bloque_ingles(res, dec),
         "datos": bloque_datos(res),
@@ -1139,6 +1186,10 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
         "Generado por `python -m geomodelo report`. Se regenera igual con `make reproducir`.",
         "",
         "## Recomendación",
+        "",
+        contenido["titular"],
+        "",
+        "## La recomendación en detalle",
         "",
         contenido[""],
         "",

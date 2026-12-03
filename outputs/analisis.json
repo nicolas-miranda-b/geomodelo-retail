@@ -290,11 +290,17 @@
       "margen_verdadero_bs": 671392,
       "venta_estimada_bs": 7167094,
       "venta_verdadera_bs": 5518159,
-      "puesto_verdadero": 27
+      "puesto_verdadero": 27,
+      "venta_en_su_intervalo": false,
+      "margen_en_su_intervalo": false,
+      "arrepentimiento_en_el_ranking_bs": 535769,
+      "veces_el_arrepentimiento_esperado": 4.99,
+      "replicas_que_dejan_de_ganar_mas": 1
     },
     "oraculo": {
       "h3": "888b22c439fffff",
-      "margen_verdadero_bs": 1207161
+      "margen_verdadero_bs": 1207161,
+      "puesto_en_el_ranking": 5
     },
     "metodos": {
       "modelo": {
@@ -934,7 +940,10 @@
         "arrepentimiento_p90_bs": 446238,
         "arrepentimiento_relativo_medio": 0.1229,
         "elige_el_mejor": 8,
-        "elige_uno_de_los_3_mejores": 17
+        "elige_uno_de_los_3_mejores": 17,
+        "modelo_gana": 0,
+        "modelo_empata": 30,
+        "modelo_pierde": 0
       },
       {
         "id": "huff",
@@ -945,7 +954,10 @@
         "arrepentimiento_p90_bs": 567974,
         "arrepentimiento_relativo_medio": 0.221,
         "elige_el_mejor": 2,
-        "elige_uno_de_los_3_mejores": 9
+        "elige_uno_de_los_3_mejores": 9,
+        "modelo_gana": 15,
+        "modelo_empata": 12,
+        "modelo_pierde": 3
       },
       {
         "id": "ridge",
@@ -956,7 +968,10 @@
         "arrepentimiento_p90_bs": 470551,
         "arrepentimiento_relativo_medio": 0.1599,
         "elige_el_mejor": 6,
-        "elige_uno_de_los_3_mejores": 12
+        "elige_uno_de_los_3_mejores": 12,
+        "modelo_gana": 8,
+        "modelo_empata": 19,
+        "modelo_pierde": 3
       },
       {
         "id": "gbm",
@@ -967,7 +982,10 @@
         "arrepentimiento_p90_bs": 300435,
         "arrepentimiento_relativo_medio": 0.103,
         "elige_el_mejor": 9,
-        "elige_uno_de_los_3_mejores": 17
+        "elige_uno_de_los_3_mejores": 17,
+        "modelo_gana": 5,
+        "modelo_empata": 18,
+        "modelo_pierde": 7
       },
       {
         "id": "conservador",
@@ -978,7 +996,10 @@
         "arrepentimiento_p90_bs": 479446,
         "arrepentimiento_relativo_medio": 0.1495,
         "elige_el_mejor": 6,
-        "elige_uno_de_los_3_mejores": 13
+        "elige_uno_de_los_3_mejores": 13,
+        "modelo_gana": 6,
+        "modelo_empata": 22,
+        "modelo_pierde": 2
       },
       {
         "id": "regla",
@@ -989,7 +1010,10 @@
         "arrepentimiento_p90_bs": 1276893,
         "arrepentimiento_relativo_medio": 0.5952,
         "elige_el_mejor": 0,
-        "elige_uno_de_los_3_mejores": 0
+        "elige_uno_de_los_3_mejores": 0,
+        "modelo_gana": 30,
+        "modelo_empata": 0,
+        "modelo_pierde": 0
       }
     ],
     "cobertura_jackknife": {
@@ -1001,6 +1025,18 @@
     "prob_sitio_1_mejor": {
       "estimada_media": 0.4966,
       "frecuencia_real": 0.5
+    },
+    "lista_corta": {
+      "sitios": 10,
+      "ciudades_con_el_mejor_dentro": 14,
+      "arrepentimiento_mediano_bs": 20532,
+      "arrepentimiento_medio_bs": 73676
+    },
+    "sitio_1": {
+      "ciudades_con_la_venta_en_su_intervalo": 25,
+      "arrepentimiento_esperado_medio_bs": 108055,
+      "arrepentimiento_en_el_ranking_medio_bs": 97577,
+      "ciudades_en_que_supera_lo_esperado": 9
     }
   }
 }

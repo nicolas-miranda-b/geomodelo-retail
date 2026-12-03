@@ -11,8 +11,10 @@ venta observada (simulada) y la venta de un local nuevo lleva la corrección del
 de ventas. Además se **agregan** (sin tocar las de antes) las claves ``comparacion``,
 ``sensibilidad``, ``linea_base``, ``validacion``, ``cobertura``, ``incertidumbre``, ``aperturas``,
 ``explicacion``, ``verdad`` y ``replicas``, y ``alquiler``, ``margen``, ``margen_bajo``, ``margen_alto`` y
-``cob`` en cada hexágono; su forma está en el README. ``cobertura`` y ``cob`` solo van con la población del
-censo. Con ``--solo-huff --poblacion simulada`` se exporta la versión de solo gravedad, sin claves
+``cob`` en cada hexágono; su forma está en el README. Dentro de ``verdad`` y ``replicas`` van además las
+claves del veredicto del sitio 1 (``CLAVES_VEREDICTO``): también se agregan, sin tocar las que ya
+había. ``cobertura`` y ``cob`` solo van con la población del censo.
+Con ``--solo-huff --poblacion simulada`` se exporta la versión de solo gravedad, sin claves
 nuevas, idéntica byte a byte a la publicada. ``mejores`` sigue siendo el ranking por venta
 neta, como en la demo; el ranking por margen está en ``comparacion.ranking``.
 """
@@ -26,11 +28,12 @@ from typing import Any
 
 from geomodelo.cobertura import Cobertura
 from geomodelo.comparacion import Ficha
-from geomodelo.decision import Analisis, Decision, decidir
+from geomodelo.decision import Decision, decidir
 from geomodelo.explicacion import CON_EFECTO, NOMBRE_ATRIBUTO, NOMBRE_PASO, PASOS_CASCADA, SUBTOTALES
 from geomodelo.incertidumbre import CUANTILES
 from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
 from geomodelo.pipeline import Resultado
+from geomodelo.reporte_analisis import dato_campo, frase_veredicto
 from geomodelo.salidas import (
     AVISO_VERDAD,
     UNIDAD_UMBRAL,
@@ -79,6 +82,27 @@ CLAVES_NUEVAS = frozenset(
         "$.hexagonos[].margen_bajo",
         "$.hexagonos[].margen_alto",
         "$.hexagonos[].cob",
+    }
+)
+
+
+# Claves que se agregaron después dentro de ``verdad`` y ``replicas`` (el veredicto del sitio 1, la lista
+# corta y el duelo de cada método con el modelo elegido). Las que ya estaban no cambian de valor ni de tipo.
+CLAVES_VEREDICTO = frozenset(
+    {
+        "$.verdad.recomendacion",
+        "$.verdad.dato_campo",
+        "$.verdad.sitio_1.venta_en_intervalo",
+        "$.verdad.sitio_1.margen_en_intervalo",
+        "$.verdad.sitio_1.arrepentimiento_ranking",
+        "$.verdad.sitio_1.veces_esperado",
+        "$.verdad.sitio_1.replicas_peores",
+        "$.verdad.oraculo.puesto_ranking",
+        "$.replicas.metodos[].modelo_gana",
+        "$.replicas.metodos[].modelo_empata",
+        "$.replicas.metodos[].modelo_pierde",
+        "$.replicas.lista_corta",
+        "$.replicas.sitio_1",
     }
 )
 
@@ -269,7 +293,7 @@ def geomodelo_json(res: Resultado, dec: Decision | None = None) -> dict[str, Any
             for k, hexagono in enumerate(hexagonos):
                 hexagono["margen_bajo"] = round(float(inc.margen_bajo[k]))
                 hexagono["margen_alto"] = round(float(inc.margen_alto[k]))
-            datos.update(claves_analisis(res, dec.analisis))
+            datos.update(claves_analisis(res, dec))
     return datos
 
 
@@ -384,8 +408,11 @@ def _punto(res: Resultado, k: int) -> dict[str, Any]:
     return {"h": g.celdas[k], "lon": round(float(g.lon[k]), 5), "lat": round(float(g.lat[k]), 5)}
 
 
-def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
+def claves_analisis(res: Resultado, dec: Decision) -> dict[str, Any]:
     """Las claves nuevas del análisis (forma en el README, «Para el desarrollador de la página»)."""
+    an = dec.analisis
+    if an is None:
+        return {}
     g, e = res.grilla, res.evaluacion
     inc, plan, ex, con, rep = an.incertidumbre, an.plan, an.explicacion, an.contraste, an.replicas
     incertidumbre = {
@@ -482,6 +509,7 @@ def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
         },
     }
     sitio = res.mejores_margen[0]
+    ve = an.veredicto
     verdad = {
         "aviso": AVISO_VERDAD,
         "error": [
@@ -496,8 +524,17 @@ def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
             "venta": round(float(e.venta[sitio])),
             "venta_verdad": round(float(an.verdad.venta[sitio])),
             "puesto_verdad": con.puesto["modelo"],
+            "venta_en_intervalo": ve.venta_en_intervalo,
+            "margen_en_intervalo": ve.margen_en_intervalo,
+            "arrepentimiento_ranking": round(ve.arrepentimiento_ranking),
+            "veces_esperado": round(ve.veces_esperado, 2) if ve.veces_esperado is not None else None,
+            "replicas_peores": rep.peores_que(ve.arrepentimiento),
         },
-        "oraculo": {**_punto(res, con.oraculo), "margen_verdad": round(con.margen_oraculo)},
+        "oraculo": {
+            **_punto(res, con.oraculo),
+            "margen_verdad": round(con.margen_oraculo),
+            "puesto_ranking": ve.mejor_en_ranking,
+        },
         "metodos": [
             {
                 "id": m,
@@ -509,6 +546,8 @@ def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
             }
             for m, k in con.elegido.items()
         ],
+        "recomendacion": frase_veredicto(res, dec, negrita=False),
+        "dato_campo": dato_campo(res, dec),
     }
     coberturas = [c.cobertura for c in rep.ciudades]
     replicas = {
@@ -525,6 +564,9 @@ def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
                 "mejor": fila["elige_el_mejor"],
                 "top3": fila["elige_uno_de_los_3_mejores"],
                 "valores": [round(x) for x in rep.de(fila["id"])],
+                "modelo_gana": fila["modelo_gana"],
+                "modelo_empata": fila["modelo_empata"],
+                "modelo_pierde": fila["modelo_pierde"],
             }
             for fila in resumen_replicas(rep)
         ],
@@ -532,6 +574,17 @@ def claves_analisis(res: Resultado, an: Analisis) -> dict[str, Any]:
         "p_sitio_1": {
             "estimada": [round(c.prob_primero, 4) for c in rep.ciudades],
             "acierta": [c.primero_acierta for c in rep.ciudades],
+        },
+        "lista_corta": {
+            "sitios": len(res.mejores_margen),
+            "mejor_dentro": rep.con_el_mejor_en_ranking(),
+            "puesto_mejor": [c.mejor_en_ranking for c in rep.ciudades],
+            "valores": [round(x) for x in rep.de_lista()],
+        },
+        "sitio_1": {
+            "venta_en_intervalo": [c.venta_en_intervalo for c in rep.ciudades],
+            "arrepentimiento_esperado": [round(c.arrepentimiento_esperado) for c in rep.ciudades],
+            "arrepentimiento_ranking": [round(c.arrepentimiento_ranking) for c in rep.ciudades],
         },
     }
     return {

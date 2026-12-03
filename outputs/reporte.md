@@ -6,17 +6,35 @@ Generado por `python -m geomodelo report`. Se regenera igual con `make reproduci
 
 ## Recomendación
 
+**El modelo elige el sitio 1 (noreste, a 8,6 km del centro) y, en esta ciudad, se equivoca**: contra la verdad de la simulación ese sitio vende un 23 % menos que lo estimado y queda 27.º de 474 hexágonos libres; el mejor de verdad es el sitio 5 de su ranking. **Recomendación: usar el ranking del modelo como lista corta y verificar en campo la venta de cada finalista antes de firmar.** En 30 ciudades simuladas, decidir con el modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio de verdad; con la regla simple, Bs 808.721.
+
+|  | Esta corrida |
+|---|---|
+| Sitio que elige el modelo | Sitio 1 (noreste, a 8,6 km del centro): margen estimado de **Bs 1.034.158 al mes** |
+| Probabilidad de que sea el mejor | 41 % de ser el mejor de los 10 del ranking; 78 % de quedar entre los 3 primeros |
+| Contra la verdad de la simulación | **Puesto 27 de 474** hexágonos libres: margen verdadero de Bs 671.392 al mes; la venta verdadera cae fuera del intervalo de 90 % |
+| Dónde está el mejor de verdad | Sitio 5 del ranking del modelo (sur, a 8,2 km del centro): Bs 1.207.161 al mes |
+| En 30 ciudades simuladas, lo que se deja de ganar (mediana) | Modelo: **Bs 108.293 al mes**; regla simple: Bs 808.721 |
+| Cuántas veces acierta el modelo | Elige el mejor de verdad en 8 de 30 ciudades; uno de los 3 mejores, en 17 |
+| El ranking como lista corta | El mejor de verdad está entre los 10 del ranking en 14 de 30 ciudades; abriendo el mejor de esos 10 se dejaría de ganar una mediana de Bs 20.532 al mes |
+
+## La recomendación en detalle
+
 Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya maduro); alquiler en Bs por m² al mes. **Población e índice de ingreso del Censo 2024 (INE); tiendas, ventas y alquiler simulados; gasto por persona, local tipo, margen bruto y costo fijo, supuestos.**
 
-**Abrir en el sitio 1: noreste, a 8,6 km del centro** (hexágono H3 `888b221b31fffff`). Deja un margen de contribución de **Bs 1.034.158 al mes**: venta neta de Bs 5.966.224 × 22 % de margen bruto, menos Bs 58.411 de alquiler (Bs 58 por m² × 1.000 m²) y Bs 220.000 de personal y servicios. Siguiendo la regla simple (ver «Línea base») se dejarían de ganar Bs 816.014 al mes.
+**El sitio que elige el modelo: sitio 1, noreste, a 8,6 km del centro** (hexágono H3 `888b221b31fffff`). Margen de contribución estimado de **Bs 1.034.158 al mes**: venta neta de Bs 5.966.224 × 22 % de margen bruto, menos Bs 58.411 de alquiler (Bs 58 por m² × 1.000 m²) y Bs 220.000 de personal y servicios. Según el modelo (cifra estimada), con la regla simple se dejarían de ganar Bs 816.014 al mes (ver «Línea base»).
 
-**Por qué gana.** El sitio 1 deja Bs 84.527 más de margen al mes que el sitio 2, sobre todo porque vende Bs 1.376.656 más (Bs 302.864 de margen); en contra, le quita Bs 934.361 más a las tiendas propias (Bs 205.559 de margen) y paga Bs 12.778 más de alquiler. Al sitio 3 (noreste, a 7,9 km del centro) le saca Bs 119.086.
+**Por qué gana en el modelo.** El sitio 1 deja Bs 84.527 más de margen al mes que el sitio 2, sobre todo porque vende Bs 1.376.656 más (Bs 302.864 de margen); en contra, le quita Bs 934.361 más a las tiendas propias (Bs 205.559 de margen) y paga Bs 12.778 más de alquiler. Al sitio 3 (noreste, a 7,9 km del centro) le saca Bs 119.086. Todas son cifras estimadas por el modelo.
 
-**Qué dato de campo cambiaría la decisión.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
+**Qué dato de campo cambiaría la decisión.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es menos que el error del modelo donde no hay tiendas (MAPE 14,7 % contra la verdad de la simulación, con sesgo de +7,9 %; el 7,3 % de la validación dejando una tienda fuera solo mide entre tiendas): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
 
-**Cuánto creerle.** La venta nueva del sitio 1 está, con un 90 % de confianza nominal, entre Bs 5,88 y 9,17 millones al mes (jackknife+), y su margen entre Bs 750.442 y Bs 1.475.663. En 20.000 escenarios es el mejor de los 10 sitios del ranking en el 41 % y queda entre los 3 primeros en el 78 %: es la mejor apuesta, no una certeza. Repetida en 30 ciudades simuladas y medida contra la verdad de la simulación, la decisión del modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio; la regla simple, Bs 808.721 (ver «Contra la verdad de la simulación»). **En esta ciudad, el sitio 1 sale mal**: según la regla de la simulación vendería un 23 % menos que lo estimado y dejaría Bs 671.392 al mes (puesto 27 de 474 hexágonos libres). Es más que la caída de 5,4 % que cambiaría la decisión: el dato de campo de arriba es justo el que habría evitado el error.
+**Cuánto creerle.** La venta nueva del sitio 1 está, con un 90 % de confianza nominal, entre Bs 5,88 y 9,17 millones al mes (jackknife+), y su margen entre Bs 750.442 y Bs 1.475.663. En 20.000 escenarios es el mejor de los 10 sitios del ranking en el 41 % y queda entre los 3 primeros en el 78 %: es la mejor apuesta del modelo, no una certeza.
 
-**Los 3 mejores sitios por margen, lado a lado:**
+**Contra la verdad de la simulación, el sitio 1 sale mal.** Vendería Bs 5.518.159 al mes, un 23 % menos que lo estimado: **el intervalo de 90 % del propio modelo no cubre la verdad**: la venta verdadera queda por debajo de su extremo bajo (Bs 5,88 millones) y el margen verdadero, por debajo de Bs 750.442. Dejaría Bs 671.392 al mes: puesto 27 de 474 hexágonos libres. La caída es más que el 5,4 % que cambiaría la decisión: el dato de campo de arriba es justo el que habría evitado el error. El mejor de verdad (Bs 1.207.161) es el sitio 5 de su ranking: con el sitio 1 se dejan de ganar Bs 535.769 al mes, 5,0 veces el arrepentimiento esperado que calcula el modelo (Bs 107.369).
+
+**En otras ciudades.** Una ciudad es un solo sorteo. Repetida en 30 ciudades simuladas y medida contra la verdad de la simulación, la decisión del modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio; la regla simple, Bs 808.721. El modelo elige el mejor de verdad en 8 de 30 y uno de los 3 mejores en 17. Solo 1 de las 30 deja de ganar más que esta ciudad (Bs 535.769): es un mal sorteo, no el caso típico (ver «Contra la verdad de la simulación»).
+
+**Los 3 mejores sitios por margen estimado, lado a lado:**
 
 |  | Sitio 1 | Sitio 2 | Sitio 3 |
 |---|---:|---:|---:|
@@ -32,7 +50,7 @@ Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya ma
 | Vía troncal a 1 km o menos | 0,0 km | 0,0 km | 0,0 km |
 | Puesto por venta neta | 1 | 2 | 3 |
 
-**Los 10 mejores sitios por margen** (separados al menos 1,2 km, sin celdas que ya tienen tienda; la columna «puesto por venta neta» es el ranking sin costos):
+**Los 10 mejores sitios por margen estimado** (separados al menos 1,2 km, sin celdas que ya tienen tienda; la columna «puesto por venta neta» es el ranking sin costos):
 
 | # | Zona | Venta nueva | Canibalización | Venta neta | Alquiler por m² | Margen de contribución | Puesto por venta neta | Competidores a 1 km |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -90,6 +108,8 @@ De los 474 hexágonos libres, 14 son hexágonos sin dato y otros 51 tienen uno a
 
 La regla: **el hexágono libre con más población a 2,0 km y sin tienda propia a menos de 2,1 km**. X = 2,1 km, la mediana de la distancia de cada tienda propia a su tienda propia más cercana, redondeada a 0,1 km: el espaciado que la cadena ya usa.
 
+Las cifras de la tabla son las que estima el modelo; la última fila, la verdad de la simulación.
+
 |  | Regla simple | Modelo (sitio 1) |
 |---|---:|---:|
 | Zona | Sureste, a 8,4 km del centro | Noreste, a 8,6 km del centro |
@@ -103,8 +123,11 @@ La regla: **el hexágono libre con más población a 2,0 km y sin tienda propia 
 | Competidores a 1 km | 1 | 0 |
 | Tienda propia más cercana | 2,3 km | 3,6 km |
 | Vía troncal a 1 km o menos | 0,0 km | 0,0 km |
+| Margen verdadero (verdad de la simulación) | Bs 91.376 | Bs 671.392 |
 
-Siguiendo la regla se dejan de ganar **Bs 816.014 al mes** de margen de contribución (79 % del margen del sitio 1). El sitio de la regla queda en el **puesto 161 de 474** hexágonos libres ordenados por margen. El sitio del modelo deja Bs 816.014 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 2.873.032 más (Bs 632.067 de margen; no tiene competidores a 1 km y el sitio de la regla, 1 competidor); además, le quita Bs 818.393 menos a las tiendas propias (Bs 180.046 de margen; su tienda propia más cercana está a 3,6 km y la del sitio de la regla, a 2,3 km) y paga Bs 3.901 menos de alquiler.
+**Según el modelo** (cifras estimadas), siguiendo la regla se dejan de ganar **Bs 816.014 al mes** de margen de contribución (79 % del margen estimado del sitio 1). El sitio de la regla queda en el **puesto 161 de 474** hexágonos libres ordenados por margen estimado. El sitio del modelo deja Bs 816.014 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 2.873.032 más (Bs 632.067 de margen; no tiene competidores a 1 km y el sitio de la regla, 1 competidor); además, le quita Bs 818.393 menos a las tiendas propias (Bs 180.046 de margen; su tienda propia más cercana está a 3,6 km y la del sitio de la regla, a 2,3 km) y paga Bs 3.901 menos de alquiler.
+
+**Contra la verdad de la simulación** (cifras verdaderas), el sitio de la regla deja Bs 91.376 al mes (puesto 187 de 474) y el del modelo, Bs 671.392 (puesto 27): la ventaja verdadera del sitio del modelo sobre el de la regla es de **Bs 580.016 al mes**; la estimada, Bs 816.014. Frente al mejor sitio de verdad, la regla deja de ganar Bs 1.115.785 y el modelo, Bs 535.769 (ver «Contra la verdad de la simulación»).
 
 ## Validación del modelo de ventas
 
@@ -120,7 +143,7 @@ El modelo elegido, Huff + gradient boosting, lleva el MAPE de 11,1 % (solo grave
 
 ## Sensibilidad
 
-Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escenarios**. El margen del sitio 1 va de Bs 771.644 a Bs 1.296.672 al mes; lo que más lo mueve es el gasto en la categoría (×0,80: Bs 771.644; ×1,20: Bs 1.296.672). Su ventaja sobre el sitio 2 no baja de Bs 54.064 al mes.
+Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escenarios**. Eso es **dentro del modelo**: los escenarios mueven supuestos (alquiler, gasto, exponente de Huff), no el error de la venta estimada de cada sitio. Contra la verdad de la simulación, el sitio 1 queda 27.º de 474 hexágonos libres (ver «Contra la verdad de la simulación»). El margen del sitio 1 va de Bs 771.644 a Bs 1.296.672 al mes; lo que más lo mueve es el gasto en la categoría (×0,80: Bs 771.644; ×1,20: Bs 1.296.672). Su ventaja sobre el sitio 2 no baja de Bs 54.064 al mes.
 
 | Supuesto | Valor | Ganador | Margen del ganador | ¿Cambia? | Margen del sitio 1 | Ventaja sobre el sitio 2 |
 |---|---:|---|---:|:-:|---:|---:|
@@ -155,7 +178,7 @@ Moviendo un supuesto a la vez, el ganador **no cambia en ninguno de los 15 escen
 | Venta nueva del sitio 1 | sitio 2 | ×0,95 (−5,4 %) | venta nueva del sitio 1: Bs 6.782.882 al mes | **sí** |
 | Venta nueva del sitio 1 | sitio 3 | ×0,92 (−7,6 %) | venta nueva del sitio 1: Bs 6.625.796 al mes | **sí** |
 
-**El quiebre más cercano.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es del orden del error medio del modelo con una tienda que no vio (MAPE 7,3 %): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
+**El quiebre más cercano.** Si la venta nueva real del sitio 1 resulta un 5,4 % menor que la estimada (menos de Bs 6.782.882 al mes en vez de Bs 7.167.094), conviene el sitio 2 (sur, a 9,8 km del centro). Es menos que el error del modelo donde no hay tiendas (MAPE 14,7 % contra la verdad de la simulación, con sesgo de +7,9 %; el 7,3 % de la validación dejando una tienda fuera solo mide entre tiendas): el dato que hay que ir a buscar es el potencial de venta del sitio (un conteo de tráfico frente al local, una encuesta de gasto en el barrio), más que el alquiler, que tendría que pasar de Bs 58 a Bs 143 por m² para cambiar la decisión.
 
 ## Incertidumbre de la recomendación
 
@@ -175,6 +198,10 @@ Intervalos de predicción **jackknife+** al 90 % con los 24 modelos de la valida
 | 10 | Noreste, a 10,2 km del centro | Bs 5.538.300 | Bs 4,58 a 7,15 millones | Bs 785.796 | Bs 574.469 a Bs 1.140.963 | 3 % | 9 % |
 
 Elegir el sitio 1 deja de ganar, en promedio sobre los escenarios, **Bs 107.369 al mes** frente al mejor sitio de cada escenario (arrepentimiento esperado): es lo que valdría saber la venta de antemano, el techo de lo que conviene gastar en estudios de campo de estos sitios.
+
+**Lo esperado contra lo realizado.** Contra la verdad de la simulación, el sitio 1 deja de ganar Bs 535.769 al mes frente al mejor de los 10 del ranking: 5,0 veces el arrepentimiento esperado que calcula el modelo (Bs 107.369). En las 30 ciudades simuladas lo realizado promedia Bs 97.577 contra Bs 108.055 esperados, y lo supera en 9: en promedio lo esperado es del orden de lo realizado, pero no avisa cuándo toca un mal sorteo. Los dos se miden solo entre los 10 del ranking: frente al mejor hexágono libre, lo que se deja de ganar promedia Bs 171.253.
+
+**El intervalo del sitio 1.** La venta verdadera del sitio 1 (Bs 5.518.159) cae **fuera** de su intervalo de 90 % (Bs 5,88 a 9,17 millones), y su margen verdadero (Bs 671.392), fuera del suyo. En las 30 ciudades simuladas, el intervalo del sitio 1 cubre su venta verdadera en 25 (83 %; el nivel nominal es 90 %).
 
 **Calibración fuera de muestra.** Fracción de los 474 hexágonos libres cuya venta verdadera (la de la simulación) cae dentro de su intervalo, contra un intervalo normal con el desvío de los residuos dejando una tienda fuera (línea base):
 
@@ -269,7 +296,9 @@ De los tres atributos que más pesan con tiendas que el modelo no vio, `troncal_
 
 El error del modelo elegido en locales que no existen es 2,0 veces el que promete la validación dejando una tienda fuera, y con sesgo hacia arriba: las tiendas no son una muestra de la ciudad (están más cerca del centro y en barrios de más ingreso) y la validación solo mide dentro de ese rango.
 
-**El sitio 1, de verdad.** Estimado: Bs 1.034.158 al mes de margen. Verdadero: Bs 671.392 (venta nueva de Bs 5.518.159 en vez de Bs 7.167.094): queda **27.º** entre los 474 hexágonos libres. El mejor de verdad (Sur, a 8,2 km del centro, el sitio 5 del ranking) deja Bs 1.207.161.
+**El sitio 1, de verdad.** Estimado: Bs 1.034.158 al mes de margen. Verdadero: Bs 671.392 (venta nueva de Bs 5.518.159 en vez de Bs 7.167.094): queda **27.º** entre los 474 hexágonos libres. El mejor de verdad (Sur, a 8,2 km del centro, el sitio 5 del ranking) deja Bs 1.207.161. La venta verdadera del sitio 1 cae **fuera** del intervalo de 90 % del modelo (Bs 5,88 a 9,17 millones).
+
+Todas las cifras de esta tabla son verdaderas (de la simulación), no estimadas por el modelo; los Bs 816.014 que pierde la regla en «Línea base» son la diferencia estimada:
 
 | Quién elige | Sitio | Margen verdadero | Puesto verdadero | Deja de ganar |
 |---|---|---:|---:|---:|
@@ -290,7 +319,13 @@ El error del modelo elegido en locales que no existen es 2,0 veces el que promet
 | Conservador (extremo bajo del intervalo) | Bs 159.805 | Bs 210.630 | Bs 479.446 | 15 % | 6 de 30 | 13 de 30 |
 | Regla simple | Bs 808.721 | Bs 920.341 | Bs 1.276.893 | 60 % | 0 de 30 | 0 de 30 |
 
-La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 0. La probabilidad estimada de que el sitio 1 sea el mejor del ranking promedia 50 %; de verdad lo es en 50 % de las ciudades. Elegir el modelo con la validación de 24 tiendas tiene su costo: usar siempre el boosting deja de ganar en promedio Bs 146.194 al mes, contra Bs 171.253 eligiendo. Elegir por el extremo bajo del intervalo (conservador) no mejora: deja de ganar más que el modelo (Bs 159.805 de mediana contra Bs 108.293).
+La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 0. La probabilidad estimada de que el sitio 1 sea el mejor del ranking promedia 50 %; de verdad lo es en 50 % de las ciudades. Elegir por el extremo bajo del intervalo (conservador) no mejora: deja de ganar más que el modelo (Bs 159.805 de mediana contra Bs 108.293).
+
+**Elegir el modelo con la validación no le gana a usar siempre el boosting: empata o pierde.** Ciudad por ciudad, el modelo elegido por la validación deja de ganar menos que el boosting fijo en 5 ciudades, lo mismo en 18 y más en 7. Lo que deja de ganar el elegido contra el boosting fijo: mediana, Bs 108.293 contra Bs 127.100; media, Bs 171.253 contra Bs 146.194; percentil 90, Bs 446.238 contra Bs 300.435. El elegido es mejor en 1 de esas 3 medidas y peor en 2. Se informa; el método publicado no se cambió.
+
+**La lista corta.** En 14 de 30 ciudades el mejor hexágono de verdad está entre los 10 del ranking del modelo (en esta, es el sitio 5); en las otras 16 queda fuera. Si la verificación de campo acertara cuál de los 10 es el mejor de verdad, se dejaría de ganar una mediana de Bs 20.532 al mes (media, Bs 73.676) en vez de Bs 108.293 (Bs 171.253) abriendo el sitio 1 sin verificar. Es el techo de lo que puede aportar el campo sobre esa lista, con una verificación perfecta: no una promesa.
+
+**Esta ciudad, entre las 30.** Solo 1 de las 30 deja de ganar más que esta ciudad (Bs 535.769): es un mal sorteo, no el caso típico.
 
 ## Red vial (dato real)
 

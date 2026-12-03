@@ -640,17 +640,27 @@ def filas_replicas(an: Analisis) -> list[dict[str, Any]]:
         fila["cobertura_jackknife"] = round(c.cobertura, 4)
         fila["prob_sitio_1_mejor"] = round(c.prob_primero, 4)
         fila["sitio_1_es_el_mejor_del_ranking"] = "sí" if c.primero_acierta else "no"
+        fila["puesto_del_mejor_en_el_ranking"] = c.mejor_en_ranking if c.mejor_en_ranking is not None else ""
+        fila["arrepentimiento_mejor_del_ranking_bs"] = round(c.arrepentimiento_lista)
+        fila["arrepentimiento_sitio_1_en_el_ranking_bs"] = round(c.arrepentimiento_ranking)
+        fila["arrepentimiento_esperado_bs"] = round(c.arrepentimiento_esperado)
+        fila["venta_sitio_1_en_su_intervalo"] = "sí" if c.venta_en_intervalo else "no"
         filas.append(fila)
     return filas
 
 
 def resumen_replicas(rep: Replicas) -> list[dict[str, Any]]:
-    """Por método: arrepentimiento medio, mediano y percentil 90, y aciertos."""
+    """Por método: arrepentimiento medio, mediano y percentil 90, aciertos y el duelo con el modelo elegido.
+
+    ``modelo_gana``, ``modelo_empata`` y ``modelo_pierde``: ciudades en que el modelo elegido por la
+    validación deja de ganar menos, lo mismo o más que el método de la fila.
+    """
     salida = []
     for m in METODOS_REPLICA:
         valores = np.array(rep.de(m))
         if len(valores) == 0:
             continue
+        gana, empata, pierde = rep.duelo("modelo", m)
         salida.append(
             {
                 "id": m,
@@ -662,9 +672,40 @@ def resumen_replicas(rep: Replicas) -> list[dict[str, Any]]:
                 "arrepentimiento_relativo_medio": round(float(np.mean(rep.relativos(m))), 4),
                 "elige_el_mejor": rep.entre_primeros(m, 1),
                 "elige_uno_de_los_3_mejores": rep.entre_primeros(m, 3),
+                "modelo_gana": gana,
+                "modelo_empata": empata,
+                "modelo_pierde": pierde,
             }
         )
     return salida
+
+
+def lista_corta(res: Resultado, rep: Replicas) -> dict[str, Any]:
+    """El ranking del modelo como lista corta, en las réplicas (ver ``veredicto.py``)."""
+    valores = rep.de_lista()
+    return {
+        "sitios": len(res.mejores_margen),
+        "ciudades_con_el_mejor_dentro": rep.con_el_mejor_en_ranking(),
+        "arrepentimiento_mediano_bs": round(float(np.median(valores))) if valores else None,
+        "arrepentimiento_medio_bs": round(float(np.mean(valores))) if valores else None,
+    }
+
+
+def sitio_1_en_replicas(rep: Replicas) -> dict[str, Any]:
+    """El sitio 1 de cada réplica: si su intervalo cubrió la venta y lo esperado contra lo realizado."""
+    ciudades = rep.ciudades
+    return {
+        "ciudades_con_la_venta_en_su_intervalo": sum(1 for c in ciudades if c.venta_en_intervalo),
+        "arrepentimiento_esperado_medio_bs": (
+            round(float(np.mean([c.arrepentimiento_esperado for c in ciudades]))) if ciudades else None
+        ),
+        "arrepentimiento_en_el_ranking_medio_bs": (
+            round(float(np.mean([c.arrepentimiento_ranking for c in ciudades]))) if ciudades else None
+        ),
+        "ciudades_en_que_supera_lo_esperado": sum(
+            1 for c in ciudades if round(c.arrepentimiento_ranking) > round(c.arrepentimiento_esperado)
+        ),
+    }
 
 
 def _media(valores: list[float]) -> float | None:
@@ -713,8 +754,19 @@ def analisis_json(res: Resultado, an: Analisis) -> dict[str, Any]:
                 "venta_estimada_bs": round(float(res.evaluacion.venta[sitio])),
                 "venta_verdadera_bs": round(float(an.verdad.venta[sitio])),
                 "puesto_verdadero": con.puesto["modelo"],
+                "venta_en_su_intervalo": an.veredicto.venta_en_intervalo,
+                "margen_en_su_intervalo": an.veredicto.margen_en_intervalo,
+                "arrepentimiento_en_el_ranking_bs": round(an.veredicto.arrepentimiento_ranking),
+                "veces_el_arrepentimiento_esperado": (
+                    round(an.veredicto.veces_esperado, 2) if an.veredicto.veces_esperado is not None else None
+                ),
+                "replicas_que_dejan_de_ganar_mas": rep.peores_que(an.veredicto.arrepentimiento),
             },
-            "oraculo": {"h3": g.celdas[con.oraculo], "margen_verdadero_bs": round(con.margen_oraculo)},
+            "oraculo": {
+                "h3": g.celdas[con.oraculo],
+                "margen_verdadero_bs": round(con.margen_oraculo),
+                "puesto_en_el_ranking": an.veredicto.mejor_en_ranking,
+            },
             "metodos": {
                 m: {
                     "nombre": NOMBRE_METODO_VERDAD[m],
@@ -791,5 +843,7 @@ def analisis_json(res: Resultado, an: Analisis) -> dict[str, Any]:
                 "estimada_media": _media([c.prob_primero for c in rep.ciudades]),
                 "frecuencia_real": _media([float(c.primero_acierta) for c in rep.ciudades]),
             },
+            "lista_corta": lista_corta(res, rep),
+            "sitio_1": sitio_1_en_replicas(rep),
         },
     }

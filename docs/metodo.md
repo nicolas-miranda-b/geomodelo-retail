@@ -348,7 +348,11 @@ M_1 - M_2 = m\,(V'_1 - V'_2) - m\,(C_1 - C_2) - a\,(R_1 - R_2)
 ```
 
 «Qué dato de campo cambiaría la decisión» es el quiebre más cercano del paso 11. Las dos frases se
-arman con las cifras de la corrida: no hay texto escrito a mano.
+arman con las cifras de la corrida: no hay texto escrito a mano. Cuando el quiebre es una caída de la
+venta del sitio 1, la frase la compara con un error del modelo: en la clave `comparacion.dato_campo` de
+la página, con el MAPE dejando una tienda fuera (lo único que se conoce en un proyecto real); en el
+README, con el MAPE contra la verdad de la simulación en los hexágonos sin tienda (paso 17), que es el
+error que corresponde a un local nuevo.
 
 ## 13. Reproducibilidad
 
@@ -513,7 +517,40 @@ fijo, el **conservador**, que elige el sitio de mayor margen en el extremo bajo 
 regla simple), si elige el mejor o uno de los tres mejores de verdad, la cobertura del intervalo
 jackknife+ al 90 % y la probabilidad estimada de que el sitio 1 sea el mejor del ranking contra si lo es.
 
+Además, por ciudad, lo que hace falta para leer una ciudad sola (paso 19): si el intervalo del sitio 1
+cubrió su venta verdadera, el puesto del mejor hexágono de verdad en el ranking del modelo (o si queda
+fuera), lo que se deja de ganar abriendo el mejor de verdad del ranking, y el arrepentimiento esperado
+contra el realizado entre los del ranking. Y el **duelo** entre dos métodos: en cuántas ciudades uno
+deja de ganar menos, lo mismo o más que el otro (en Bs enteros; si eligen el mismo hexágono, empatan).
+
 **Qué se probó y no sirvió.** Un dominio de aplicabilidad genérico (descartar candidatos lejos de toda
 tienda en el espacio de los 10 atributos estandarizados) no cambió la elección en la ciudad del README:
 el sitio 1 se parece a las tiendas en casi todo menos en el ingreso del barrio. Por eso no quedó en el
 código. La regla conservadora sí está, y la tabla de réplicas dice si sirve.
+
+## 19. El veredicto del sitio 1 (`veredicto.py`)
+
+Nada de este paso cambia un cálculo ni entra a un modelo: son comparaciones entre cifras de los pasos 14
+y 17, juntas para que el README, las figuras y el JSON digan lo mismo sobre el sitio que elige el modelo.
+
+- **¿El intervalo cubrió la verdad?** $V_1^{\text{verdad}}$ contra el intervalo jackknife+ de la venta del
+  sitio 1, y $M_1^{\text{verdad}}$ contra el de su margen, redondeados a Bs.
+- **¿Dónde está el mejor de verdad?** El puesto de $\arg\max_{k \in \mathcal{L}} M_k^{\text{verdad}}$ en el
+  ranking del modelo (paso 9), o que no está. El ranking exige 1,2 km entre sitios, así que el mejor de
+  verdad puede ser vecino de un sitio del ranking y quedar fuera.
+- **Lo esperado contra lo realizado.** El arrepentimiento esperado del paso 14 se calcula solo entre los
+  sitios del ranking $\mathcal{R}$; lo comparable es
+  $\max_{k \in \mathcal{R}} M_k^{\text{verdad}} - M_1^{\text{verdad}}$, no el arrepentimiento frente al
+  mejor hexágono libre.
+- **La lista corta.** $\max_{k \in \mathcal{L}} M_k^{\text{verdad}} - \max_{k \in \mathcal{R}} M_k^{\text{verdad}}$:
+  lo que se dejaría de ganar si la verificación de campo acertara cuál de los sitios del ranking es el
+  mejor de verdad. Es un techo de lo que aporta el campo sobre esa lista, no una estimación de lo que
+  aporta una visita real.
+
+La recomendación del README («usar el ranking como lista corta y verificar en campo») no depende de cómo
+salió la ciudad de la semilla publicada: en un proyecto real eso no se sabe. Lo que cambia con la ciudad
+es el veredicto que la acompaña («acierta», «queda cerca», «se equivoca»), y las réplicas dicen qué tan
+seguido pasa cada cosa.
+
+**Qué no hace.** No corrige el modelo ni elige otro sitio: informa. Tampoco prueba que la lista corta
+contenga al mejor; el README dice en cuántas ciudades lo contiene.

@@ -1,4 +1,4 @@
-"""Fixtures compartidas. La ciudad chica (4 km de radio) se calcula una vez por sesión."""
+"""Fixtures compartidas. La ciudad chica (4 km de radio) y la entera se calculan una vez por sesión."""
 
 from __future__ import annotations
 
@@ -44,3 +44,15 @@ def resultado_chico_huff(vias: list[Via], params_chico: Parametros) -> Resultado
 @pytest.fixture(scope="session")
 def decision_chica(resultado_chico: Resultado) -> Decision:
     return decidir(resultado_chico)
+
+
+@pytest.fixture(scope="session")
+def completo(vias: list[Via]) -> Resultado:
+    """La ciudad entera, la del README: la única con hexágonos sin dato del censo."""
+    return ejecutar(Parametros(), vias)
+
+
+@pytest.fixture(scope="session")
+def decision(completo: Resultado) -> Decision:
+    """La decisión de la ciudad entera, con sus réplicas (lo que más tarda: una vez por sesión)."""
+    return decidir(completo)

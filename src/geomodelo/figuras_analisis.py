@@ -151,8 +151,18 @@ def _nombre_sitio(res: Resultado, k: int, puesto: int) -> str:
 # --------------------------------------------------------------------------- #
 
 
+def titulo_incertidumbre(an: Analisis) -> str:
+    """La conclusión completa: la probabilidad de ganar del sitio 1 y dónde cae su margen verdadero."""
+    inc, v = an.incertidumbre, an.veredicto
+    p05, p95 = inc.cuantiles[0][0], inc.cuantiles[0][-1]
+    dentro = round(p05) <= round(float(an.verdad.margen[v.sitio])) <= round(p95)
+    return f"El sitio 1 es el mejor en {pct(inc.prob_primero[0], 0)} de los escenarios, " + (
+        "y su margen verdadero cae dentro del rango" if dentro else "pero su margen verdadero cae fuera del rango"
+    )
+
+
 def figura_incertidumbre(res: Resultado, an: Analisis, ruta: Path) -> None:
-    inc = an.incertidumbre
+    inc, v = an.incertidumbre, an.veredicto
     n = len(inc.sitios)
     figura, eje = plt.subplots(figsize=(10.5, 0.42 * n + 2.6), dpi=150)
     figura.subplots_adjust(left=0.27, right=0.80, top=1 - 1.25 / (0.42 * n + 2.6), bottom=1.15 / (0.42 * n + 2.6))
@@ -173,6 +183,30 @@ def figura_incertidumbre(res: Resultado, an: Analisis, ruta: Path) -> None:
         )
         for x, p in ((1.03, inc.prob_primero[y]), (1.13, inc.prob_primeros[y])):
             eje.text(x, y, pct(p, 0), transform=eje.get_yaxis_transform(), fontsize=8.5, color=TINTA, va="center")
+    # Dos rótulos directos sobre la verdad: el puesto verdadero del sitio 1 y cuál es el mejor del ranking.
+    rotulos = {0: f"de verdad, {miles(v.puesto)}.º de {miles(v.libres)} hexágonos libres"}
+    mejor = max(range(n), key=lambda y: (round(float(an.verdad.margen[inc.sitios[y]])), -y))
+    rotulos[mejor] = (
+        "de verdad, el mejor de los libres" if v.mejor_en_ranking == mejor + 1 else ("de verdad, el mejor del ranking")
+    )
+    if mejor == 0 and v.puesto > 1:
+        rotulos[0] = f"de verdad, el mejor del ranking y {miles(v.puesto)}.º de {miles(v.libres)} libres"
+    izquierda, derecha = eje.get_xlim()
+    for y, texto in rotulos.items():
+        x = float(an.verdad.margen[inc.sitios[y]]) / 1e3
+        a_la_derecha = x < (izquierda + derecha) / 2  # el texto va hacia el lado con más lugar
+        eje.annotate(
+            texto,
+            (x, y),
+            xytext=(-6 if a_la_derecha else 6, -8),
+            textcoords="offset points",
+            ha="left" if a_la_derecha else "right",
+            va="top",
+            fontsize=7.5,
+            color=TINTA,
+            annotation_clip=False,
+            zorder=6,
+        )
     for x, texto in ((1.03, "Mejor"), (1.13, "Entre 3")):
         eje.text(x, -0.9, texto, transform=eje.get_yaxis_transform(), fontsize=8, color=TINTA_2, va="center")
     eje.set_yticks(range(n), [_nombre_sitio(res, k, i + 1) for i, k in enumerate(inc.sitios)])
@@ -184,8 +218,7 @@ def figura_incertidumbre(res: Resultado, an: Analisis, ruta: Path) -> None:
     _limpiar(eje)
     _encabezado(
         figura,
-        f"El sitio 1 es el mejor en {pct(inc.prob_primero[0], 0)} de los escenarios y queda entre los 3 primeros "
-        f"en {pct(inc.prob_primeros[0], 0)}",
+        titulo_incertidumbre(an),
         f"{miles(res.params.analisis.simulaciones)} escenarios de la venta de cada sitio con los errores del modelo "
         "dejando una tienda fuera (jackknife+). Canibalización y alquiler, fijos.",
         y=1 - 0.42 / (0.42 * n + 2.6),
