@@ -1,4 +1,4 @@
-"""Línea base: la regla simple que usaría una cadena sin modelo, contra el modelo.
+"""Línea base: las reglas simples que usaría una cadena sin modelo, contra el modelo.
 
 La regla: **abrir en el hexágono libre con más población a 2 km, sin ninguna tienda propia
 a menos de X km.** Libre quiere decir sin tienda propia ni de la competencia en el
@@ -12,6 +12,11 @@ conviene al modelo.
 La regla no ve la competencia, el ingreso del barrio, la canibalización más allá de X ni el
 alquiler. Se compara su sitio con el del modelo (el primero por margen) en venta,
 canibalización, venta neta y margen, y se ubica en el ranking del modelo.
+
+**Una segunda regla, más exigente.** La primera no mira a la competencia, y ganarle dice poco. La
+segunda sí: **abrir en el hexágono libre con más gasto a 3 km por tienda**, ``gasto a 3 km / (1 +
+tiendas a 3 km)``, contando las propias, las de la competencia y la nueva. Usa el gasto por hexágono,
+que en este caso es un supuesto, y el mismo radio que el alcance de la gravedad del modelo.
 """
 
 from __future__ import annotations
@@ -41,6 +46,11 @@ class LineaBase:
     puesto_regla: int  # puesto del sitio de la regla entre los hexágonos libres, por margen
     libres: int  # hexágonos libres evaluados
     perdida_mes: float  # margen del modelo - margen de la regla (Bs al mes)
+    # La segunda regla: gasto por tienda
+    radio_gasto_km: float
+    sitio_gasto: int
+    puesto_gasto: int
+    perdida_gasto_mes: float
 
 
 def distancia_regla(distancias_propias: NDArray[np.float64]) -> float:
@@ -75,6 +85,20 @@ def sitio_regla(res: Resultado, distancia_minima_km: float, radio_km: float) -> 
     return int(np.argmax(poblacion))
 
 
+def gasto_por_tienda(res: Resultado, radio_km: float) -> NDArray[np.float64]:
+    """Gasto (Bs al mes, redondeado) a ``radio_km`` de cada hexágono / (1 + tiendas a ``radio_km``)."""
+    cerca = res.grilla.distancias <= radio_km
+    gasto = np.round(cerca @ res.poblacion.demanda)
+    return np.asarray(gasto / (1 + cerca[:, res.tiendas.todas].sum(axis=1)), dtype=np.float64)
+
+
+def sitio_regla_gasto(res: Resultado, radio_km: float) -> int:
+    """El hexágono libre con más gasto por tienda (empate: el de menor identificador H3)."""
+    puntaje = gasto_por_tienda(res, radio_km)
+    puntaje[list(res.ocupadas)] = -1.0
+    return int(np.argmax(puntaje))
+
+
 def puesto_entre_libres(res: Resultado, margen: NDArray[np.float64], celda: int) -> int:
     """Puesto de ``celda`` entre todos los hexágonos libres ordenados por margen (1 = el mejor).
 
@@ -96,6 +120,7 @@ def evaluar(res: Resultado) -> LineaBase | None:
     modelo = res.mejores_margen[0]
     margen = res.margen
     poblacion = poblacion_cerca(res, radio)
+    gasto = sitio_regla_gasto(res, res.params.radio_regla_gasto_km)
     return LineaBase(
         radio_poblacion_km=radio,
         distancia_minima_km=distancia,
@@ -106,7 +131,17 @@ def evaluar(res: Resultado) -> LineaBase | None:
         puesto_regla=puesto_entre_libres(res, margen, regla),
         libres=len(res.grilla) - len(res.ocupadas),
         perdida_mes=float(margen[modelo] - margen[regla]),
+        radio_gasto_km=res.params.radio_regla_gasto_km,
+        sitio_gasto=gasto,
+        puesto_gasto=puesto_entre_libres(res, margen, gasto),
+        perdida_gasto_mes=float(margen[modelo] - margen[gasto]),
     )
+
+
+def texto_regla_gasto(base: LineaBase) -> str:
+    """La segunda regla en palabras."""
+    radio = decimal(base.radio_gasto_km)
+    return f"el hexágono libre con más gasto a {radio} km / (1 + tiendas a {radio} km)"
 
 
 def texto_regla(base: LineaBase) -> str:

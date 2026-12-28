@@ -8,7 +8,7 @@ red, y cuánto se le puede creer a esa cifra antes de firmar el alquiler? La pob
 la simulación, y aquí se cuenta también cuando sale mal.
 
 <!-- cifras-titular:inicio -->
-**El modelo elige el sitio 1 (noreste, a 8,6 km del centro) y, en esta ciudad, se equivoca**: contra la verdad de la simulación ese sitio vende un 23 % menos que lo estimado y queda 27.º de 474 hexágonos libres; el mejor de verdad es el sitio 5 de su ranking. **Recomendación: usar el ranking del modelo como lista corta y verificar en campo la venta de cada finalista antes de firmar.** En 30 ciudades simuladas, decidir con el modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio de verdad; con la regla simple, Bs 808.721.
+**El modelo elige el sitio 1 (noreste, a 8,6 km del centro) y, en esta ciudad, se equivoca**: contra la verdad de la simulación ese sitio vende un 23 % menos que lo estimado y queda 27.º de 474 hexágonos libres; el mejor de verdad es el sitio 5 de su ranking. **Recomendación: usar el ranking del modelo como lista corta y verificar en campo la venta de cada finalista antes de firmar.** En 30 ciudades simuladas, decidir con el modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio de verdad; con la regla simple, Bs 808.721; con la regla de gasto por tienda, Bs 403.927. **En esta ciudad pasa lo contrario: la regla de gasto por tienda elige mejor que el modelo**, y deja de ganar Bs 204.304 contra Bs 535.769. **El modelo juega con ventaja:** usa la misma gravedad con que se simularon las ventas (alcance de 3 km, exponente 2), y en un caso real nadie la conoce. Si el alcance real fuera de 5 km y el modelo no lo supiera, dejaría de ganar una mediana de Bs 269.595 y no acertaría el mejor sitio en ninguna de las 30 ciudades.
 
 |  | Esta corrida |
 |---|---|
@@ -16,9 +16,10 @@ la simulación, y aquí se cuenta también cuando sale mal.
 | Probabilidad de que sea el mejor | 41 % de ser el mejor de los 10 del ranking; 78 % de quedar entre los 3 primeros |
 | Contra la verdad de la simulación | **Puesto 27 de 474** hexágonos libres: margen verdadero de Bs 671.392 al mes; la venta verdadera cae fuera del intervalo de 90 % |
 | Dónde está el mejor de verdad | Sitio 5 del ranking del modelo (sur, a 8,2 km del centro): Bs 1.207.161 al mes |
-| En 30 ciudades simuladas, lo que se deja de ganar (mediana) | Modelo: **Bs 108.293 al mes**; regla simple: Bs 808.721 |
+| En 30 ciudades simuladas, lo que se deja de ganar (mediana) | Modelo: **Bs 108.293 al mes**; regla simple: Bs 808.721; regla de gasto por tienda: Bs 403.927 |
 | Cuántas veces acierta el modelo | Elige el mejor de verdad en 8 de 30 ciudades; uno de los 3 mejores, en 17 |
 | El ranking como lista corta | El mejor de verdad está entre los 10 del ranking en 14 de 30 ciudades; abriendo el mejor de esos 10 se dejaría de ganar una mediana de Bs 20.532 al mes |
+| Si el alcance real fuera de 5 km, y no de 3 km | El modelo deja de ganar **Bs 269.595 al mes**, no elige el mejor de verdad en ninguna de las 30 y sus intervalos de 90 % cubren 74 % |
 <!-- cifras-titular:fin -->
 
 ![Margen de los sitios del ranking con su incertidumbre y la verdad de la simulación](docs/img/incertidumbre.png)
@@ -53,7 +54,7 @@ are simulated, the pick is audited against the simulation's ground truth, in thi
 simulated cities. `make reproducir` regenerates every number, sentence and figure.
 
 <!-- cifras-ingles:inicio -->
-**Recommendation** (seed 20261128; 2024 census population and income index, simulated stores, sales and rent; amounts in bolivianos per month): use the model's ranking as a shortlist and verify each finalist's sales in the field before signing. The model picks site 1, 8.6 km north-east of the city centre, with an estimated contribution margin of **Bs 1,034,158 per month** (net sales Bs 5,966,224 × 22 % gross margin, minus Bs 58,411 rent and Bs 220,000 staff and utilities). **In this city that pick is wrong**: against the simulation's ground truth site 1 sells 23 % less than estimated, below the model's own 90 % prediction interval, earns Bs 671,392 per month and ranks 27th of 474 free hexagons; the true best site is site 5 in the model's ranking. Within the model, site 1 stays the winner in all 15 one-at-a-time scenarios (rent ±30 %, spending ±20 %, Huff distance exponent ±25 %); these move assumptions, not the error of the sales estimate. The nearest tipping point: if site 1's actual new sales come in 5.4 % below the estimate, site 2 wins. That is well within the model's error where the chain has no stores: 14.7 % (MAPE against ground truth, +7.9 % bias), versus 7.3 % leaving one store out. The field check that matters is the site's sales potential, not the rent. A simple rule of thumb (2.0 km catchment with the most people, no own store closer than 2.1 km) picks a site the model ranks 161 of 474 and, by the model's estimate, leaves Bs 816,014 per month on the table; against ground truth in this city, the rule's site leaves Bs 1,115,785 versus the true best and the model's pick Bs 535,769. Site 1 is the best of the 10 ranked sites in 41 % of 20,000 jackknife+ scenarios. Across 30 other simulated cities, scored against the simulation's ground truth, the model's pick leaves a median of Bs 108,293 per month on the table versus the best site (it picks the true best in 8 of 30 cities and one of the top 3 in 17); the rule of thumb, Bs 808,721.
+**Recommendation** (seed 20261128; 2024 census population and income index, simulated stores, sales and rent; amounts in bolivianos per month): use the model's ranking as a shortlist and verify each finalist's sales in the field before signing. The model picks site 1, 8.6 km north-east of the city centre, with an estimated contribution margin of **Bs 1,034,158 per month** (net sales Bs 5,966,224 × 22 % gross margin, minus Bs 58,411 rent and Bs 220,000 staff and utilities). **In this city that pick is wrong**: against the simulation's ground truth site 1 sells 23 % less than estimated, below the model's own 90 % prediction interval, earns Bs 671,392 per month and ranks 27th of 474 free hexagons; the true best site is site 5 in the model's ranking. Within the model, site 1 stays the winner in all 15 one-at-a-time scenarios (rent ±30 %, spending ±20 %, Huff distance exponent ±25 %); these move assumptions, not the error of the sales estimate. The nearest tipping point: if site 1's actual new sales come in 5.4 % below the estimate, site 2 wins. That is well within the model's error where the chain has no stores: 14.7 % (MAPE against ground truth, +7.9 % bias), versus 7.3 % leaving one store out. The field check that matters is the site's sales potential, not the rent. A simple rule of thumb (2.0 km catchment with the most people, no own store closer than 2.1 km) picks a site the model ranks 161 of 474 and, by the model's estimate, leaves Bs 816,014 per month on the table; against ground truth in this city, the rule's site leaves Bs 1,115,785 versus the true best and the model's pick Bs 535,769. Site 1 is the best of the 10 ranked sites in 41 % of 20,000 jackknife+ scenarios. Across 30 other simulated cities, scored against the simulation's ground truth, the model's pick leaves a median of Bs 108,293 per month on the table versus the best site (it picks the true best in 8 of 30 cities and one of the top 3 in 17); the rule of thumb, Bs 808,721; the spending-per-store rule, Bs 403,927. In this city it is the other way round: the spending-per-store rule picks better than the model (Bs 204,304 versus Bs 535,769). The model has an edge no real project has: it knows the gravity law that generated the sales (3 km reach, exponent 2). If the true law had a 5 km reach and exponent 2.0, its median loss would be Bs 269,595 per month, it would pick the true best in none of the 30 cities and its 90 % intervals would cover 74 %.
 <!-- cifras-ingles:fin -->
 
 ## La pregunta
@@ -79,7 +80,7 @@ Semilla 20261128. Montos en **Bs al mes** (horizonte mensual, con el local ya ma
 
 **Contra la verdad de la simulación, el sitio 1 sale mal.** Vendería Bs 5.518.159 al mes, un 23 % menos que lo estimado: **el intervalo de 90 % del propio modelo no cubre la verdad**: la venta verdadera queda por debajo de su extremo bajo (Bs 5,88 millones) y el margen verdadero, por debajo de Bs 750.442. Dejaría Bs 671.392 al mes: puesto 27 de 474 hexágonos libres. La caída es más que el 5,4 % que cambiaría la decisión: el dato de campo de arriba es justo el que habría evitado el error. El mejor de verdad (Bs 1.207.161) es el sitio 5 de su ranking: con el sitio 1 se dejan de ganar Bs 535.769 al mes, 5,0 veces el arrepentimiento esperado que calcula el modelo (Bs 107.369).
 
-**En otras ciudades.** Una ciudad es un solo sorteo. Repetida en 30 ciudades simuladas y medida contra la verdad de la simulación, la decisión del modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio; la regla simple, Bs 808.721. El modelo elige el mejor de verdad en 8 de 30 y uno de los 3 mejores en 17. Solo 1 de las 30 deja de ganar más que esta ciudad (Bs 535.769): es un mal sorteo, no el caso típico (ver «Contra la verdad de la simulación»).
+**En otras ciudades.** Una ciudad es un solo sorteo. Repetida en 30 ciudades simuladas y medida contra la verdad de la simulación, la decisión del modelo deja de ganar una mediana de Bs 108.293 al mes frente al mejor sitio; la regla simple, Bs 808.721; la de gasto por tienda, Bs 403.927. El modelo elige el mejor de verdad en 8 de 30 y uno de los 3 mejores en 17. Solo 1 de las 30 deja de ganar más que esta ciudad (Bs 535.769): es un mal sorteo, no el caso típico (ver «Contra la verdad de la simulación»). **El modelo juega con ventaja:** usa la misma gravedad con que se simularon las ventas (alcance de 3 km, exponente 2), y en un caso real nadie la conoce. Si el alcance real fuera de 5 km y el modelo no lo supiera, dejaría de ganar una mediana de Bs 269.595 y no acertaría el mejor sitio en ninguna de las 30 ciudades.
 
 **Los 3 mejores sitios por margen estimado, lado a lado:**
 
@@ -127,7 +128,7 @@ propias, el alquiler y el personal y los servicios.
 | **Simulación** de escenarios de venta | ¿Con qué probabilidad el sitio 1 es el mejor? | 41 % de ser el mejor de 10; 78 % de quedar entre los 3 primeros. De verdad, en esta ciudad no lo es: deja de ganar Bs 535.769 frente al mejor del ranking, 5,0 veces el arrepentimiento esperado que calcula el modelo (Bs 107.369) | Calibrada en 30 ciudades: estima 50 % y acierta 50 % |
 | **Optimización** de varias aperturas (greedy con Huff recalculado y enumeración exacta) | ¿Dónde abrir 10 locales a la vez? | El plan conjunto deja Bs 5.172.432 al mes; a 0,7 % del óptimo exacto con 4 aperturas | Abrir los 10 primeros del ranking: Bs 2.698.345 (la tabla promete Bs 8.668.395) |
 | **Explicabilidad**: importancia por permutación, dependencia parcial y cascada | ¿Qué usa el modelo y dónde falla? | `troncal_km` sube el MAPE 3,2 puntos; `dist_centro_km`, sin efecto en la simulación, 1,1 | La importancia por impureza no distingue lo espurio de lo real |
-| **Verdad de la simulación** y réplicas en otras ciudades | ¿Cuánto margen se pierde decidiendo con el modelo? | En esta ciudad el sitio 1 queda **27.º de 474**. En 30 ciudades, mediana de Bs 108.293 al mes frente al mejor sitio. MAPE donde no hay tiendas: 14,7 % (7,3 % dejando una tienda fuera) | Regla simple: Bs 808.721; solo gravedad: Bs 297.457; boosting fijo: Bs 127.100 (ciudad por ciudad, el modelo elegido le gana en 5, empata en 18 y pierde en 7) |
+| **Verdad de la simulación** y réplicas en otras ciudades | ¿Cuánto margen se pierde decidiendo con el modelo? | En esta ciudad el sitio 1 queda **27.º de 474**. En 30 ciudades, mediana de Bs 108.293 al mes frente al mejor sitio. MAPE donde no hay tiendas: 14,7 % (7,3 % dejando una tienda fuera) | Regla simple: Bs 808.721; regla de gasto por tienda: Bs 403.927; solo gravedad: Bs 297.457; boosting fijo: Bs 127.100 (ciudad por ciudad, el modelo elegido le gana en 5, empata en 18 y pierde en 7) |
 <!-- cifras-tecnicas:fin -->
 
 Por qué estas y no otras: con 24 tiendas no hay datos para un modelo más grande, así que lo que más
@@ -150,11 +151,14 @@ en un proyecto real eso solo se sabe después de abrir).
 5. **Qué la cambiaría (30 s).** Mira el tornado (`docs/img/sensibilidad.png`) y la tabla de quiebres
    en [Sensibilidad](#sensibilidad): supuestos movidos dentro del modelo, y el dato de campo que decide.
 6. **Cuánto vale tener el modelo (15 s).** Lee el final de
-   [Línea base](#línea-base-una-regla-simple): cuánto se pierde con una regla simple, estimado y de verdad.
+   [Línea base](#línea-base-dos-reglas-simples): cuánto se pierde con dos reglas simples, estimado y de
+   verdad, y por qué una de ellas elige mejor que el modelo en esta ciudad.
 7. **Cuántos abrir (15 s).** Mira el plan de aperturas (`docs/img/aperturas.png`).
 8. **Dónde falla (30 s).** Lee [Contra la verdad de la simulación](#contra-la-verdad-de-la-simulación)
    y mira las réplicas (`docs/img/replicas.png`): el modelo sobreestima los barrios donde la cadena no
-   tiene tiendas, que es justo donde recomienda, y aun así decide mejor que la regla simple.
+   tiene tiendas, que es justo donde recomienda. En la mediana de las ciudades decide mejor que las dos
+   reglas simples; en esta, la regla de gasto por tienda elige mejor. La última tabla dice cuánto empeora
+   si la gravedad real no es la que el modelo supone.
 
 ## Datos y licencias
 
@@ -272,7 +276,7 @@ quedaban en el norte: la población real cambia la recomendación.
 
 ![Demanda mensual por hexágono, tiendas propias y competencia](docs/img/demanda.png)
 
-## Línea base: una regla simple
+## Línea base: dos reglas simples
 
 ¿Hace falta el modelo? Una cadena sin modelo podría usar una regla así: **abrir en el hexágono libre
 con más población a 2 km, sin ninguna tienda propia a menos de X km**. X sale de la red y no de mirar
@@ -280,29 +284,38 @@ qué le conviene al modelo: es la mediana de la distancia de cada tienda propia 
 cercana, el espaciado que la cadena ya usa. La regla no ve la competencia, el ingreso, la
 canibalización más allá de X ni el alquiler.
 
+Ganarle a esa regla dice poco, porque no mira a la competencia. La segunda sí: **abrir en el hexágono
+libre con más gasto a 3 km por cada tienda que ya hay a 3 km, contando la nueva**. Se calcula en una
+planilla con la población, un gasto por persona y un mapa de tiendas. En esta ciudad elige mejor que el
+modelo; en la mediana de las ciudades simuladas, el modelo le gana.
+
 <!-- cifras-linea-base:inicio -->
-La regla: **el hexágono libre con más población a 2,0 km y sin tienda propia a menos de 2,1 km**. X = 2,1 km, la mediana de la distancia de cada tienda propia a su tienda propia más cercana, redondeada a 0,1 km: el espaciado que la cadena ya usa.
+La regla simple: **el hexágono libre con más población a 2,0 km y sin tienda propia a menos de 2,1 km**. X = 2,1 km, la mediana de la distancia de cada tienda propia a su tienda propia más cercana, redondeada a 0,1 km: el espaciado que la cadena ya usa.
+
+La regla de gasto por tienda: **el hexágono libre con más gasto a 3,0 km / (1 + tiendas a 3,0 km)**, contando las tiendas propias, las de la competencia y la nueva.
 
 Las cifras de la tabla son las que estima el modelo; la última fila, la verdad de la simulación.
 
-|  | Regla simple | Modelo (sitio 1) |
-|---|---:|---:|
-| Zona | Sureste, a 8,4 km del centro | Noreste, a 8,6 km del centro |
-| Habitantes a 2,0 km | 102.482 | 77.853 |
-| Venta nueva | Bs 4.294.062 | Bs 7.167.094 |
-| Canibalización (a las tiendas propias) | −Bs 2.019.263 | −Bs 1.200.870 |
-| Venta neta | Bs 2.274.799 | Bs 5.966.224 |
-| Alquiler por m² | Bs 62 | Bs 58 |
-| Alquiler del local | Bs 62.312 | Bs 58.411 |
-| **Margen de contribución** | **Bs 218.144** | **Bs 1.034.158** |
-| Competidores a 1 km | 1 | 0 |
-| Tienda propia más cercana | 2,3 km | 3,6 km |
-| Vía troncal a 1 km o menos | 0,0 km | 0,0 km |
-| Margen verdadero (verdad de la simulación) | Bs 91.376 | Bs 671.392 |
+|  | Regla simple | Regla de gasto por tienda | Modelo (sitio 1) |
+|---|---:|---:|---:|
+| Zona | Sureste, a 8,4 km del centro | Noreste, a 7,8 km del centro | Noreste, a 8,6 km del centro |
+| Habitantes a 2,0 km | 102.482 | 67.757 | 77.853 |
+| Venta nueva | Bs 4.294.062 | Bs 6.480.801 | Bs 7.167.094 |
+| Canibalización (a las tiendas propias) | −Bs 2.019.263 | −Bs 871.021 | −Bs 1.200.870 |
+| Venta neta | Bs 2.274.799 | Bs 5.609.780 | Bs 5.966.224 |
+| Alquiler por m² | Bs 62 | Bs 67 | Bs 58 |
+| Alquiler del local | Bs 62.312 | Bs 66.733 | Bs 58.411 |
+| **Margen de contribución** | **Bs 218.144** | **Bs 947.418** | **Bs 1.034.158** |
+| Competidores a 1 km | 1 | 0 | 0 |
+| Tienda propia más cercana | 2,3 km | 4,1 km | 3,6 km |
+| Vía troncal a 1 km o menos | 0,0 km | 0,0 km | 0,0 km |
+| Margen verdadero (verdad de la simulación) | Bs 91.376 | Bs 1.002.858 | Bs 671.392 |
 
-**Según el modelo** (cifras estimadas), siguiendo la regla se dejan de ganar **Bs 816.014 al mes** de margen de contribución (79 % del margen estimado del sitio 1). El sitio de la regla queda en el **puesto 161 de 474** hexágonos libres ordenados por margen estimado. El sitio del modelo deja Bs 816.014 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 2.873.032 más (Bs 632.067 de margen; no tiene competidores a 1 km y el sitio de la regla, 1 competidor); además, le quita Bs 818.393 menos a las tiendas propias (Bs 180.046 de margen; su tienda propia más cercana está a 3,6 km y la del sitio de la regla, a 2,3 km) y paga Bs 3.901 menos de alquiler.
+**Según el modelo** (cifras estimadas), siguiendo la regla simple se dejan de ganar **Bs 816.014 al mes** de margen de contribución (79 % del margen estimado del sitio 1). El sitio de la regla queda en el **puesto 161 de 474** hexágonos libres ordenados por margen estimado. El sitio del modelo deja Bs 816.014 más de margen al mes que el sitio de la regla, sobre todo porque vende Bs 2.873.032 más (Bs 632.067 de margen; no tiene competidores a 1 km y el sitio de la regla, 1 competidor); además, le quita Bs 818.393 menos a las tiendas propias (Bs 180.046 de margen; su tienda propia más cercana está a 3,6 km y la del sitio de la regla, a 2,3 km) y paga Bs 3.901 menos de alquiler. Siguiendo la de gasto por tienda se dejan de ganar Bs 86.740; su sitio queda en el puesto 5.
 
 **Contra la verdad de la simulación** (cifras verdaderas), el sitio de la regla deja Bs 91.376 al mes (puesto 187 de 474) y el del modelo, Bs 671.392 (puesto 27): la ventaja verdadera del sitio del modelo sobre el de la regla es de **Bs 580.016 al mes**; la estimada, Bs 816.014. Frente al mejor sitio de verdad, la regla deja de ganar Bs 1.115.785 y el modelo, Bs 535.769 (ver «Contra la verdad de la simulación»).
+
+**La segunda regla es más difícil de ganar** (el hexágono libre con más gasto a 3,0 km / (1 + tiendas a 3,0 km)). **En esta ciudad pasa lo contrario: la regla de gasto por tienda elige mejor que el modelo**, y deja de ganar Bs 204.304 contra Bs 535.769. En la mediana de 30 ciudades simuladas, el modelo deja de ganar Bs 108.293 y esta regla, Bs 403.927: ciudad por ciudad, el modelo elige mejor en 20, igual en 3 y peor en 7.
 <!-- cifras-linea-base:fin -->
 
 ## Validación del modelo de ventas
@@ -544,6 +557,7 @@ Todas las cifras de esta tabla son verdaderas (de la simulación), no estimadas 
 | Huff + Ridge | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
 | Huff + gradient boosting | Noreste, a 8,6 km del centro | Bs 671.392 | 27 | Bs 535.769 |
 | Regla simple | Sureste, a 8,4 km del centro | Bs 91.376 | 187 | Bs 1.115.785 |
+| Regla de gasto por tienda | Noreste, a 7,8 km del centro | Bs 1.002.858 | 4 | Bs 204.304 |
 
 **Réplicas.** Una ciudad es un solo sorteo. En 30 ciudades simuladas más (otras semillas: otras tiendas, otras ventas, otro alquiler, otra validación; la misma población del censo), lo que deja de ganar cada método frente al mejor hexágono libre de verdad, en Bs al mes:
 
@@ -555,6 +569,7 @@ Todas las cifras de esta tabla son verdaderas (de la simulación), no estimadas 
 | Huff + gradient boosting | Bs 127.100 | Bs 146.194 | Bs 300.435 | 10 % | 9 de 30 | 17 de 30 |
 | Conservador (extremo bajo del intervalo) | Bs 159.805 | Bs 210.630 | Bs 479.446 | 15 % | 6 de 30 | 13 de 30 |
 | Regla simple | Bs 808.721 | Bs 920.341 | Bs 1.276.893 | 60 % | 0 de 30 | 0 de 30 |
+| Regla de gasto por tienda | Bs 403.927 | Bs 417.648 | Bs 837.388 | 29 % | 4 de 30 | 8 de 30 |
 
 La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 0. La probabilidad estimada de que el sitio 1 sea el mejor del ranking promedia 50 %; de verdad lo es en 50 % de las ciudades. Elegir por el extremo bajo del intervalo (conservador) no mejora: deja de ganar más que el modelo (Bs 159.805 de mediana contra Bs 108.293).
 
@@ -563,6 +578,17 @@ La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 
 **La lista corta.** En 14 de 30 ciudades el mejor hexágono de verdad está entre los 10 del ranking del modelo (en esta, es el sitio 5); en las otras 16 queda fuera. Si la verificación de campo acertara cuál de los 10 es el mejor de verdad, se dejaría de ganar una mediana de Bs 20.532 al mes (media, Bs 73.676) en vez de Bs 108.293 (Bs 171.253) abriendo el sitio 1 sin verificar. Es el techo de lo que puede aportar el campo sobre esa lista, con una verificación perfecta: no una promesa.
 
 **Esta ciudad, entre las 30.** Solo 1 de las 30 deja de ganar más que esta ciudad (Bs 535.769): es un mal sorteo, no el caso típico.
+
+**Si la gravedad real fuera otra.** En todo lo anterior el modelo usa la gravedad que generó las ventas: la misma forma, el mismo alcance (3 km) y el mismo exponente (2). Aquí las ventas salen de otra y el modelo sigue con la suya, en las mismas ciudades (Bs al mes que se dejan de ganar, mediana):
+
+| Gravedad que genera las ventas | Modelo | El modelo elige el mejor | Uno de los 3 mejores | Regla simple | Regla de gasto por tienda | Cobertura del intervalo de 90 % |
+|---|---:|---:|---:|---:|---:|---:|
+| Alcance de 3 km, exponente 2,0 (la que usa el modelo) | **Bs 108.293** | 8 de 30 | 17 de 30 | Bs 808.721 | Bs 403.927 | 86 % |
+| Alcance de 5 km, exponente 2,0 | **Bs 269.595** | 0 de 30 | 8 de 30 | Bs 569.773 | Bs 453.926 | 74 % |
+| Alcance de 3 km, exponente 1,5 | **Bs 114.267** | 6 de 30 | 16 de 30 | Bs 876.801 | Bs 433.056 | 81 % |
+| Alcance de 3 km, exponente 2,5 | **Bs 161.927** | 8 de 30 | 16 de 30 | Bs 715.630 | Bs 361.587 | 87 % |
+
+En la mediana, el modelo deja de ganar menos que las dos reglas simples con todas estas gravedades. Lo que más le cuesta es que el alcance real fuera de 5 km: deja de ganar Bs 269.595, no elige el mejor sitio en ninguna de las 30 y sus intervalos cubren 74 % en vez de 90 %. En esta ciudad, con esa verdad, el sitio que elige el modelo queda 75.º y el de la regla de gasto por tienda, 17.º.
 <!-- cifras-verdad:fin -->
 
 ![Calibración fuera de muestra](docs/img/calibracion.png)
@@ -571,6 +597,17 @@ La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 
 
 ## Límites
 
+- **El modelo conoce la gravedad que genera la verdad.** Las ventas simuladas salen de un Huff con la
+  misma forma, el mismo alcance (3 km), el mismo exponente (2) y la misma fuga que usa el modelo: solo
+  le falta aprender los efectos del barrio y el ruido. En un caso real esa regla no se conoce, así que
+  el error publicado es el del caso más favorable. Repetida con ventas de otra gravedad, sin
+  decírselo al modelo, la decisión empeora: con un alcance real de 5 km no elige el mejor sitio en
+  ninguna ciudad y sus intervalos cubren bastante menos que lo que dicen (última tabla de
+  [Contra la verdad de la simulación](#contra-la-verdad-de-la-simulación)). Esas pruebas cambian el
+  alcance o el exponente, no la forma de la gravedad.
+- **En la ciudad publicada, una regla simple elige mejor que el modelo.** Es la de gasto por tienda. En
+  la mediana de las ciudades simuladas gana el modelo, pero una sola apertura es una sola ciudad: vale
+  la pena calcular también la regla y mirar en campo los dos sitios.
 - **La población es real; las ventas, el alquiler y el gasto por persona no.** Las tiendas y sus
   ventas son simuladas y los costos son supuestos: las cifras en Bs muestran el orden de magnitud del
   método, no el mercado de Santa Cruz. El índice de ingreso es relativo (un percentil), no Bs por mes.
@@ -596,7 +633,8 @@ La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 
 - **Los quiebres de un solo sitio se miden contra los sitios 2 y 3**, que están en otras zonas (a
   1,2 km o más). Un hexágono vecino del sitio 1 es la misma zona y se decide en la visita de campo.
 - **Distancia en línea recta**, no tiempo de viaje por calles, y la misma para quien va a pie o en
-  auto. El alcance de 3 km y la fuga de 0,12 están fijos, no calibrados.
+  auto. El alcance de 3 km y la fuga de 0,12 están fijos, no calibrados: con ventas reales, el alcance
+  es lo primero que hay que medir (de dónde vienen los clientes).
 - **El ranking son alternativas; el plan de aperturas, un orden.** El plan greedy elige cada apertura
   con las anteriores abiertas, pero no reoptimiza las de antes, y en la instancia chica no siempre da el
   óptimo exacto. La competencia tampoco reacciona a las aperturas.
@@ -606,7 +644,7 @@ La validación elige el boosting en 14 ciudades, Ridge en 16 y solo gravedad en 
   nominal. La garantía de jackknife+ supone que un local nuevo se parece a las tiendas; aquí no.
 - **La verdad es la de la simulación.** Medir contra ella dice si el método recupera una regla que se
   conoce (y que el modelo podría aprender), no cómo le iría en una ciudad real. Las réplicas cambian
-  tiendas, ventas y alquiler, no la población ni la regla.
+  tiendas, ventas y alquiler, no la población. La regla solo cambia en las réplicas con otra gravedad.
 - **Los intervalos solo cubren la venta nueva.** La canibalización y el alquiler entran fijos: en la
   simulación la canibalización es exacta, en la realidad no.
 - **Hexágonos con su gente en el centro.** Toda la demanda de un hexágono sale de su centro; el
@@ -643,13 +681,13 @@ git clone https://github.com/nicolas-miranda-b/geomodelo-retail
 cd geomodelo-retail
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-make reproducir   # build + report + export-web con un solo cálculo, un par de minutos
+make reproducir   # build + report + export-web con un solo cálculo, unos cinco minutos
 make check        # ruff, formato, mypy estricto y pytest
 ```
 
 | Comando | Qué escribe |
 |---|---|
-| `python -m geomodelo build` | En `outputs/`: `hexagonos.geojson`, `mejores_sitios.csv` (ranking por margen), `comparacion.csv`, `linea_base.csv`, `sensibilidad.csv`, `quiebres.csv`, `decision.json` (con la cobertura del censo y su cota), `validacion.csv`, `tiendas.csv`, `resumen.json`, y del análisis `incertidumbre.csv`, `aperturas.csv`, `replicas.csv` y `analisis.json` |
+| `python -m geomodelo build` | En `outputs/`: `hexagonos.geojson`, `mejores_sitios.csv` (ranking por margen), `comparacion.csv`, `linea_base.csv`, `sensibilidad.csv`, `quiebres.csv`, `decision.json` (con la cobertura del censo y su cota), `validacion.csv`, `tiendas.csv`, `resumen.json`, y del análisis `incertidumbre.csv`, `aperturas.csv`, `replicas.csv`, `gravedades.csv` (las réplicas con otra gravedad) y `analisis.json` |
 | `python -m geomodelo report` | `docs/img/*.png`, `outputs/reporte.md` y los bloques de cifras de este README |
 | `python -m geomodelo export-web` | `outputs/web/geomodelo.json` y `vias.json` para la página, y compara sus claves con las publicadas |
 | `python -m geomodelo reproducir` | Los tres anteriores con un solo cálculo (lo que corre `make reproducir`) |
@@ -733,7 +771,9 @@ linea_base: null | {
   regla: texto, criterio: texto, radio_km: número, distancia_km: número,
   regla_sitio: Sitio, modelo_sitio: Sitio,
   perdida: entero,              # Bs/mes que se dejan de ganar con la regla
-  puesto: entero, libres: entero   # puesto del sitio de la regla entre los libres
+  puesto: entero, libres: entero,  # puesto del sitio de la regla entre los libres
+  regla_gasto: { regla: texto, radio_km: número, sitio: Sitio,   # la segunda regla: gasto por tienda
+                 perdida, puesto: entero }
 }
 
 validacion: {
@@ -807,7 +847,11 @@ replicas: {
                    valores: [entero] },       # por ciudad: lo que se deja de ganar con el mejor del ranking
   + sitio_1: { venta_en_intervalo: [booleano],          # por ciudad, el sitio 1 de esa ciudad
                arrepentimiento_esperado: [entero],
-               arrepentimiento_ranking: [entero] }      # realizado, frente al mejor de verdad del ranking
+               arrepentimiento_ranking: [entero] },     # realizado, frente al mejor de verdad del ranking
+  + otras_gravedades: [{ alcance_km, exponente: número, ciudades: entero,   # la verdad sale de otra gravedad
+                         cobertura: número,             # media del intervalo jackknife+
+                         metodos: [{ id, nombre, mediana, mejor, top3: entero,
+                                     aqui, puesto_aqui: entero | null }] }]   # en la ciudad publicada
 }
 ```
 
@@ -835,7 +879,7 @@ src/geomodelo/
   costos.py       alquiler simulado y margen de contribución
   pipeline.py     el cálculo completo, en orden, con el ranking por margen
   sensibilidad.py escenarios de un supuesto a la vez y quiebres analíticos
-  linea_base.py   la regla simple de expansión contra el modelo
+  linea_base.py   las dos reglas simples de expansión contra el modelo
   comparacion.py  los tres mejores sitios lado a lado y las frases generadas
   cobertura.py    estado de cada hexágono en el censo y cota de lo que el INE no publica
   verdad.py       la venta verdadera de un local nuevo según la simulación, y el contraste de cada método
@@ -843,7 +887,7 @@ src/geomodelo/
   incertidumbre.py intervalos jackknife+, probabilidad de ganar y calibración fuera de muestra
   aperturas.py    plan de varias aperturas: greedy, óptimo exacto en una instancia chica y plan ingenuo
   explicacion.py  importancia por permutación, dependencia parcial y cascada del sitio 1
-  replicas.py     la decisión repetida en otras ciudades simuladas
+  replicas.py     la decisión repetida en otras ciudades simuladas, también con otra gravedad en la verdad
   decision.py     junta sensibilidad, comparación, línea base, cobertura y el análisis
   salidas.py      archivos de outputs/
   reporte.py      figuras, reporte y bloques del README (reporte_analisis.py y figuras_analisis.py, lo nuevo)

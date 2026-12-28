@@ -48,7 +48,7 @@ from geomodelo.decision import Decision
 from geomodelo.formato import bs, decimal, miles, millones, pct
 from geomodelo.geo import zona
 from geomodelo.grilla import contorno
-from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
+from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla, texto_regla_gasto
 from geomodelo.pipeline import Resultado
 from geomodelo.reporte_analisis import (
     RECOMENDACION_EN,
@@ -917,8 +917,8 @@ def bloque_cobertura(res: Resultado, dec: Decision) -> str:
 
 
 def bloque_linea_base(res: Resultado, dec: Decision) -> str:
-    base, regla = dec.linea_base, dec.ficha_regla
-    if base is None or regla is None:
+    base, regla, gasto = dec.linea_base, dec.ficha_regla, dec.ficha_regla_gasto
+    if base is None or regla is None or gasto is None:
         return "Ningún hexágono libre cumple la regla simple con esta semilla."
     modelo = dec.comparacion.fichas[0]
     filas: list[tuple[str, Callable[[Ficha], str]]] = [
@@ -929,21 +929,27 @@ def bloque_linea_base(res: Resultado, dec: Decision) -> str:
     regla_texto = texto_regla(base)
     verdad = linea_base_verdad(dec)
     lineas = [
-        f"La regla: **{regla_texto}**. X = {decimal(base.distancia_minima_km)} km, la {CRITERIO_DISTANCIA}.",
+        f"La regla simple: **{regla_texto}**. X = {decimal(base.distancia_minima_km)} km, la {CRITERIO_DISTANCIA}.",
+        "",
+        f"La regla de gasto por tienda: **{texto_regla_gasto(base)}**, contando las tiendas propias, las de la "
+        "competencia y la nueva.",
         "",
         "Las cifras de la tabla son las que estima el modelo"
         + ("; la última fila, la verdad de la simulación." if verdad is not None else "."),
         "",
-        _fila("", "Regla simple", "Modelo (sitio 1)"),
-        "|---|---:|---:|",
-        *_columnas([regla, modelo], filas),
+        _fila("", "Regla simple", "Regla de gasto por tienda", "Modelo (sitio 1)"),
+        "|---|---:|---:|---:|",
+        *_columnas([regla, gasto, modelo], filas),
         *([verdad[0]] if verdad is not None else []),
         "",
-        f"**Según el modelo** (cifras estimadas), siguiendo la regla se dejan de ganar **{bs(base.perdida_mes)} al "
-        f"mes** de margen de contribución ({pct(base.perdida_mes / modelo.margen, 0)} del margen estimado del sitio "
+        f"**Según el modelo** (cifras estimadas), siguiendo la regla simple se dejan de ganar "
+        f"**{bs(base.perdida_mes)} al mes** de margen de contribución "
+        f"({pct(base.perdida_mes / modelo.margen, 0)} del margen estimado del sitio "
         f"1). El sitio de la regla queda en el **puesto {miles(base.puesto_regla)} de {miles(base.libres)}** "
         "hexágonos libres ordenados por margen estimado. "
-        + por_que_gana(modelo, regla, "sitio del modelo", "sitio de la regla"),
+        + por_que_gana(modelo, regla, "sitio del modelo", "sitio de la regla")
+        + f" Siguiendo la de gasto por tienda se dejan de ganar {bs(base.perdida_gasto_mes)}; su sitio queda en el "
+        f"puesto {miles(base.puesto_gasto)}.",
         *(["", verdad[1]] if verdad is not None else []),
     ]
     return "\n".join(lineas)
@@ -1201,7 +1207,7 @@ def reporte_md(res: Resultado, dec: Decision, figuras: list[Path], raiz_figuras:
         "",
         contenido["cobertura"],
         "",
-        "## Línea base: una regla simple",
+        "## Línea base: dos reglas simples",
         "",
         contenido["linea-base"],
         "",
@@ -1285,5 +1291,5 @@ def actualizar_readme(ruta: Path, res: Resultado, dec: Decision) -> bool:
     if not encontrado:
         return False
     if nuevo != texto:
-        ruta.write_text(nuevo, encoding="utf-8")
+        ruta.write_text(nuevo, encoding="utf-8", newline="\n")
     return True

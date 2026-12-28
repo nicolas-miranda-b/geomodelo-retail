@@ -299,7 +299,9 @@ def test_las_claves_del_veredicto_solo_se_agregan(resultado_chico: Resultado, de
     datos = geomodelo_json(resultado_chico, decision_chica)
     rutas = _rutas(datos["verdad"], "$.verdad") | _rutas(datos["replicas"], "$.replicas")
     assert rutas >= CLAVES_DE_ANTES
-    nuevas = {r for r in rutas - CLAVES_DE_ANTES if not any(r.startswith(f"{c}.") for c in CLAVES_VEREDICTO)}
+    # Lo que cuelga de una clave nueva, sea un objeto o una lista, va con ella.
+    dentro = tuple(f"{c}{hijo}" for c in CLAVES_VEREDICTO for hijo in (".", "[]"))
+    nuevas = {r for r in rutas - CLAVES_DE_ANTES if not r.startswith(dentro)}
     assert nuevas == CLAVES_VEREDICTO
     an = decision_chica.analisis
     assert an is not None

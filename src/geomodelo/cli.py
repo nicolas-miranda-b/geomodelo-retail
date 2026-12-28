@@ -145,7 +145,7 @@ def report(args: argparse.Namespace, calculo: tuple[Resultado, Decision] | None 
     args.salidas.mkdir(parents=True, exist_ok=True)
     ruta_md = args.salidas / "reporte.md"
     raiz = Path("..") / args.figuras if not args.figuras.is_absolute() else args.figuras
-    ruta_md.write_text(reporte_md(res, dec, figuras, raiz.as_posix()) + "\n", encoding="utf-8")
+    ruta_md.write_text(reporte_md(res, dec, figuras, raiz.as_posix()) + "\n", encoding="utf-8", newline="\n")
     for ruta in [*figuras, ruta_md]:
         print(f"  {ruta}")
     if args.rapido:

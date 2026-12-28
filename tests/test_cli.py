@@ -31,6 +31,8 @@ def test_build_escribe_las_salidas(tmp_path: Path, ruta_vias: Path) -> None:
     )
     for nombre in nombres:
         assert (tmp_path / nombre).stat().st_size > 0
+        # También en Windows: si no, el CI ve cambios en salidas que no cambiaron.
+        assert b"\r" not in (tmp_path / nombre).read_bytes(), nombre
     geo = json.loads((tmp_path / "hexagonos.geojson").read_text(encoding="utf-8"))
     assert geo["type"] == "FeatureCollection"
     assert all(f["geometry"]["type"] == "Polygon" for f in geo["features"])
@@ -55,6 +57,7 @@ def test_report_escribe_figuras_y_no_toca_el_readme(tmp_path: Path, ruta_vias: P
     assert main([*argumentos, "--salidas", str(tmp_path), "--readme", str(readme)]) == 0
     for nombre in ("demanda.png", "venta_neta.png", "validacion.png", "comparacion.png", "sensibilidad.png"):
         assert (tmp_path / "img" / nombre).read_bytes()[:4] == b"\x89PNG"
+    assert b"\r" not in (tmp_path / "reporte.md").read_bytes()
     reporte = (tmp_path / "reporte.md").read_text(encoding="utf-8")
     assert "MAPE" in reporte
     assert "Qué dato de campo cambiaría la decisión" in reporte
@@ -94,7 +97,9 @@ def test_readme_con_todos_los_bloques(tmp_path: Path, vias: list[Via], resultado
     assert texto.count("texto a mano") == len(BLOQUES)
     assert "El sitio que elige el modelo: sitio 1" in texto
     assert "**Recomendación: " in texto  # el bloque titular
-    assert "La regla:" in texto
+    assert "La regla simple:" in texto
+    assert "La regla de gasto por tienda:" in texto
+    assert b"\r" not in readme.read_bytes()
     # Sin el bloque principal no se toca nada.
     otro = tmp_path / "OTRO.md"
     otro.write_text("<!-- cifras-datos:inicio -->\nviejo\n<!-- cifras-datos:fin -->\n", encoding="utf-8")

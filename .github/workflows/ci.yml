@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
       - name: Lint, formato, tipos y pruebas
         run: make check
 
-      # El cálculo completo tarda unos segundos: se corre entero, no hace falta el modo rápido.
+      # El cálculo completo tarda unos minutos (las réplicas, también con otra gravedad): se corre entero.
       - name: Reproducir (build + report + export-web)
         run: make reproducir
 

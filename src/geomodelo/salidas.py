@@ -7,7 +7,7 @@
 * ``validacion.csv``: venta observada y predicha (dejando la tienda fuera) por tienda y modelo;
 * ``tiendas.csv``: tiendas propias y de la competencia, con atributos y efectos simulados;
 * ``comparacion.csv``: los tres mejores sitios por margen, lado a lado;
-* ``linea_base.csv``: el sitio de la regla simple y el del modelo;
+* ``linea_base.csv``: los sitios de las dos reglas simples y el del modelo;
 * ``sensibilidad.csv``: el ganador con cada valor de cada supuesto;
 * ``quiebres.csv``: con qué multiplicador otro sitio supera al primero;
 * ``decision.json``: supuestos, comparación, sensibilidad, quiebres, línea base y cobertura del
@@ -39,7 +39,7 @@ from geomodelo.formato import bs
 from geomodelo.geo import zona
 from geomodelo.grilla import contorno
 from geomodelo.incertidumbre import CUANTILES
-from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
+from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla, texto_regla_gasto
 from geomodelo.pipeline import Resultado
 from geomodelo.replicas import METODOS as METODOS_REPLICA
 from geomodelo.replicas import NOMBRE_METODO as NOMBRE_METODO_REPLICA
@@ -84,7 +84,7 @@ def _escribir_json(ruta: Path, datos: object, compacto: bool = False) -> None:
         texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
     else:
         texto = json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
-    ruta.write_text(texto, encoding="utf-8")
+    ruta.write_text(texto, encoding="utf-8", newline="\n")
 
 
 def _escribir_csv(ruta: Path, filas: list[dict[str, Any]]) -> None:
@@ -354,10 +354,14 @@ def filas_comparacion(dec: Decision) -> list[dict[str, Any]]:
 
 
 def filas_linea_base(dec: Decision) -> list[dict[str, Any]]:
-    if dec.linea_base is None or dec.ficha_regla is None:
+    if dec.linea_base is None or dec.ficha_regla is None or dec.ficha_regla_gasto is None:
         return [{"criterio": "regla", "h3": "", "zona": "ningún hexágono cumple la regla"}]
     modelo = dec.comparacion.fichas[0]
-    return [{"criterio": "regla", **fila_ficha(dec.ficha_regla)}, {"criterio": "modelo", **fila_ficha(modelo)}]
+    return [
+        {"criterio": "regla", **fila_ficha(dec.ficha_regla)},
+        {"criterio": "regla_gasto", **fila_ficha(dec.ficha_regla_gasto)},
+        {"criterio": "modelo", **fila_ficha(modelo)},
+    ]
 
 
 def filas_sensibilidad(res: Resultado, dec: Decision) -> list[dict[str, Any]]:
@@ -528,6 +532,12 @@ def decision_json(res: Resultado, dec: Decision) -> dict[str, Any]:
             "perdida_bs_mes": round(base.perdida_mes),
             "puesto_regla_entre_libres": base.puesto_regla,
             "hexagonos_libres": base.libres,
+            "regla_gasto": {
+                "regla": texto_regla_gasto(base),
+                "radio_km": base.radio_gasto_km,
+                "perdida_bs_mes": round(base.perdida_gasto_mes),
+                "puesto_entre_libres": base.puesto_gasto,
+            },
         },
         "cobertura_censo": cobertura_json(res, dec.cobertura),
     }
@@ -563,14 +573,15 @@ def escribir_salidas(res: Resultado, directorio: Path, dec: Decision | None = No
     _escribir_json(rutas["resumen.json"], resumen(res))
     if dec.analisis is not None:
         an = dec.analisis
-        for nombre in ("incertidumbre.csv", "aperturas.csv", "replicas.csv", "analisis.json"):
+        for nombre in ("incertidumbre.csv", "aperturas.csv", "replicas.csv", "gravedades.csv", "analisis.json"):
             rutas[nombre] = directorio / nombre
         _escribir_csv(rutas["incertidumbre.csv"], filas_incertidumbre(res, an))
         _escribir_csv(rutas["aperturas.csv"], filas_aperturas(res, an))
         if an.replicas.ciudades:
             _escribir_csv(rutas["replicas.csv"], filas_replicas(an))
+            _escribir_csv(rutas["gravedades.csv"], filas_gravedades(res, an))
         else:
-            del rutas["replicas.csv"]
+            del rutas["replicas.csv"], rutas["gravedades.csv"]
         _escribir_json(rutas["analisis.json"], analisis_json(res, an))
     return list(rutas.values())
 
@@ -646,6 +657,40 @@ def filas_replicas(an: Analisis) -> list[dict[str, Any]]:
         fila["arrepentimiento_esperado_bs"] = round(c.arrepentimiento_esperado)
         fila["venta_sitio_1_en_su_intervalo"] = "sí" if c.venta_en_intervalo else "no"
         filas.append(fila)
+    return filas
+
+
+def filas_gravedades(res: Resultado, an: Analisis) -> list[dict[str, Any]]:
+    """Las réplicas por gravedad de la verdad: primero la que usa el modelo, después las otras."""
+    p, con = res.params, an.contraste
+    aqui_modelo = {m: con.arrepentimiento(m) for m in con.puesto}
+    casos = [(p.alcance_km, p.exponente_distancia, an.replicas, aqui_modelo, an.contraste.puesto)]
+    casos += [
+        (o.alcance_km, o.exponente, o.replicas, o.aqui.arrepentimiento, o.aqui.puesto) for o in an.otras_gravedades
+    ]
+    filas = []
+    for alcance, exponente, rep, aqui, puesto in casos:
+        for m in METODOS_REPLICA:
+            valores = rep.de(m)
+            if not valores:
+                continue
+            filas.append(
+                {
+                    "alcance_km": alcance,
+                    "exponente": exponente,
+                    "conocida_por_el_modelo": "sí" if rep is an.replicas else "no",
+                    "metodo": m,
+                    "nombre": NOMBRE_METODO_REPLICA[m],
+                    "ciudades": len(valores),
+                    "arrepentimiento_mediano_bs": round(float(np.median(valores))),
+                    "arrepentimiento_medio_bs": round(float(np.mean(valores))),
+                    "elige_el_mejor": rep.entre_primeros(m, 1),
+                    "elige_uno_de_los_3_mejores": rep.entre_primeros(m, 3),
+                    "cobertura_jackknife_media": round(float(np.mean([c.cobertura for c in rep.ciudades])), 4),
+                    "arrepentimiento_en_esta_ciudad_bs": round(aqui[m]) if m in puesto else "",
+                    "puesto_en_esta_ciudad": puesto.get(m, ""),
+                }
+            )
     return filas
 
 
@@ -846,4 +891,5 @@ def analisis_json(res: Resultado, an: Analisis) -> dict[str, Any]:
             "lista_corta": lista_corta(res, rep),
             "sitio_1": sitio_1_en_replicas(rep),
         },
+        "otras_gravedades": [_sin_vacios(f) for f in filas_gravedades(res, an) if f["conocida_por_el_modelo"] == "no"],
     }

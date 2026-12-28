@@ -26,12 +26,14 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from geomodelo.cobertura import Cobertura
 from geomodelo.comparacion import Ficha
 from geomodelo.decision import Decision, decidir
 from geomodelo.explicacion import CON_EFECTO, NOMBRE_ATRIBUTO, NOMBRE_PASO, PASOS_CASCADA, SUBTOTALES
 from geomodelo.incertidumbre import CUANTILES
-from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla
+from geomodelo.linea_base import CRITERIO_DISTANCIA, texto_regla, texto_regla_gasto
 from geomodelo.pipeline import Resultado
 from geomodelo.reporte_analisis import dato_campo, frase_veredicto
 from geomodelo.salidas import (
@@ -103,6 +105,7 @@ CLAVES_VEREDICTO = frozenset(
         "$.replicas.metodos[].modelo_pierde",
         "$.replicas.lista_corta",
         "$.replicas.sitio_1",
+        "$.replicas.otras_gravedades",
     }
 )
 
@@ -178,7 +181,7 @@ def claves_decision(res: Resultado, dec: Decision) -> dict[str, Any]:
         ],
     }
     linea_base = None
-    if base is not None and dec.ficha_regla is not None:
+    if base is not None and dec.ficha_regla is not None and dec.ficha_regla_gasto is not None:
         linea_base = {
             "regla": texto_regla(base),
             "criterio": CRITERIO_DISTANCIA,
@@ -189,6 +192,13 @@ def claves_decision(res: Resultado, dec: Decision) -> dict[str, Any]:
             "perdida": round(base.perdida_mes),
             "puesto": base.puesto_regla,
             "libres": base.libres,
+            "regla_gasto": {
+                "regla": texto_regla_gasto(base),
+                "radio_km": base.radio_gasto_km,
+                "sitio": sitio_web(dec.ficha_regla_gasto),
+                "perdida": round(base.perdida_gasto_mes),
+                "puesto": base.puesto_gasto,
+            },
         }
     v = res.validacion
     validacion = {
@@ -376,7 +386,8 @@ def exportar(res: Resultado, vias: list[Via], destino: Path, dec: Decision | Non
     destino.mkdir(parents=True, exist_ok=True)
     contenido = {"geomodelo.json": geomodelo_json(res, dec), "vias.json": vias_para_dibujar(vias)}
     for nombre, datos in contenido.items():
-        (destino / nombre).write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
+        (destino / nombre).write_text(texto, encoding="utf-8", newline="\n")
     return contenido
 
 
@@ -586,6 +597,27 @@ def claves_analisis(res: Resultado, dec: Decision) -> dict[str, Any]:
             "arrepentimiento_esperado": [round(c.arrepentimiento_esperado) for c in rep.ciudades],
             "arrepentimiento_ranking": [round(c.arrepentimiento_ranking) for c in rep.ciudades],
         },
+        "otras_gravedades": [
+            {
+                "alcance_km": o.alcance_km,
+                "exponente": o.exponente,
+                "ciudades": len(o.replicas.ciudades),
+                "cobertura": round(float(np.mean([c.cobertura for c in o.replicas.ciudades])), 4),
+                "metodos": [
+                    {
+                        "id": fila["id"],
+                        "nombre": fila["nombre"],
+                        "mediana": fila["arrepentimiento_mediano_bs"],
+                        "mejor": fila["elige_el_mejor"],
+                        "top3": fila["elige_uno_de_los_3_mejores"],
+                        "aqui": round(o.aqui.arrepentimiento[fila["id"]]) if fila["id"] in o.aqui.puesto else None,
+                        "puesto_aqui": o.aqui.puesto.get(fila["id"]),
+                    }
+                    for fila in resumen_replicas(o.replicas)
+                ],
+            }
+            for o in an.otras_gravedades
+        ],
     }
     return {
         "incertidumbre": incertidumbre,

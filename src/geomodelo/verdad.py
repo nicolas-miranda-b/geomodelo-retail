@@ -16,6 +16,11 @@ Con eso se puede medir lo que en un proyecto real no se puede antes de abrir: el
 en cientos de locales que no vio, si los intervalos de predicción cubren lo que dicen y cuánto
 margen se pierde por elegir con el modelo en vez de con la verdad (el arrepentimiento). **No dice
 nada sobre Santa Cruz**: dice si el método recupera una regla que se conoce.
+
+**El modelo juega con ventaja.** Por defecto, la venta de Huff de la verdad es la del modelo: la misma
+forma, el mismo alcance (3 km), el mismo exponente (2) y la misma fuga. Solo los efectos y el ruido son
+desconocidos para él. Con ``params.gravedad_verdad`` la verdad sale de otro alcance u otro exponente y
+el modelo sigue con los suyos: ``replicas.otras_gravedades`` repite así las réplicas.
 """
 
 from __future__ import annotations
@@ -37,7 +42,8 @@ from geomodelo.ventas import MODELOS, Metricas, a_precision_fija, ajustar_final,
 class Verdad:
     """Por candidato (todas las celdas de la grilla, en su orden), lo que pasaría de verdad."""
 
-    log_correccion: NDArray[np.float64]  # log(venta verdadera / venta de Huff): efectos + ruido
+    # log(venta verdadera / venta de Huff del modelo). Si el modelo conoce la gravedad: efectos + ruido
+    log_correccion: NDArray[np.float64]
     venta: NDArray[np.float64]  # venta nueva verdadera (Bs al mes)
     margen: NDArray[np.float64]  # margen de contribución verdadero (Bs al mes)
 
@@ -61,8 +67,16 @@ def calcular(res: Resultado) -> Verdad:
         columna(x, "troncal_km"), columna(x, "ingreso_1500m"), columna(x, "competidores_1km")
     )
     log_correccion = visibilidad + ingreso + saturacion + ruido_candidatos(res.params.semilla, len(res.grilla))
-    venta = res.evaluacion.venta_huff * np.exp(log_correccion)
-    margen = res.costos.margen(venta - res.evaluacion.canibalizacion)
+    if res.params.conoce_la_gravedad:
+        venta = res.evaluacion.venta_huff * np.exp(log_correccion)
+        canibalizacion = res.evaluacion.canibalizacion
+    else:
+        real = res.apertura_verdad
+        venta = real.venta * np.exp(log_correccion)
+        canibalizacion = (real.perdidas * (res.observadas.venta / res.huff_verdad_propias)[None, :]).sum(axis=1)
+        with np.errstate(divide="ignore", invalid="ignore"):  # donde el modelo no ve a nadie, infinito
+            log_correccion = np.where(venta > 0, np.log(venta / res.evaluacion.venta_huff), log_correccion)
+    margen = res.costos.margen(venta - canibalizacion)
     return Verdad(log_correccion=log_correccion, venta=venta, margen=margen)
 
 
@@ -79,13 +93,14 @@ def mejor_libre(margen: NDArray[np.float64], candidatos: NDArray[np.int64]) -> i
 
 
 # Quién elige el sitio: el modelo que eligió la validación, cada modelo por su cuenta y la regla simple.
-METODOS = ("modelo", "huff", "ridge", "gbm", "regla")
+METODOS = ("modelo", "huff", "ridge", "gbm", "regla", "regla_gasto")
 NOMBRE_METODO = {
     "modelo": "Modelo elegido por la validación",
     "huff": "Solo gravedad (Huff calibrado)",
     "ridge": "Huff + Ridge",
     "gbm": "Huff + gradient boosting",
     "regla": "Regla simple",
+    "regla_gasto": "Regla de gasto por tienda",
 }
 
 
@@ -131,6 +146,7 @@ def contrastar(res: Resultado, verdad: Verdad) -> Contraste:
     base = linea_base.evaluar(res)
     if base is not None:
         elegido["regla"] = base.sitio_regla
+    elegido["regla_gasto"] = linea_base.sitio_regla_gasto(res, p.radio_regla_gasto_km)
     oraculo = mejor_libre(verdad.margen, candidatos)
     orden = sorted((int(k) for k in candidatos), key=lambda k: (-round(float(verdad.margen[k])), k))
     elegido = {m: elegido[m] for m in METODOS if m in elegido}

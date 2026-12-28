@@ -669,6 +669,29 @@
         "poblacion_2km": 102482
       },
       {
+        "criterio": "regla_gasto",
+        "h3": "888b221b3bfffff",
+        "zona": "Noreste, a 7,8 km del centro",
+        "lat": -17.73792,
+        "lon": -63.12534,
+        "puesto_margen": null,
+        "puesto_venta_neta": null,
+        "puesto_entre_libres": 5,
+        "venta_bs": 6480801,
+        "canibalizacion_bs": 871021,
+        "venta_neta_bs": 5609780,
+        "margen_bruto_venta_bs": 1425776,
+        "margen_perdido_canibalizacion_bs": 191625,
+        "alquiler_bs_m2": 66.7,
+        "alquiler_bs": 66733,
+        "costo_fijo_bs": 220000,
+        "margen_bs": 947418,
+        "competidores_1km": 0,
+        "propia_mas_cercana_km": 4.06,
+        "troncal_1km_km": 0.0,
+        "poblacion_2km": 67757
+      },
+      {
         "criterio": "modelo",
         "h3": "888b221b31fffff",
         "zona": "Noreste, a 8,6 km del centro",
@@ -694,7 +717,13 @@
     ],
     "perdida_bs_mes": 816014,
     "puesto_regla_entre_libres": 161,
-    "hexagonos_libres": 474
+    "hexagonos_libres": 474,
+    "regla_gasto": {
+      "regla": "el hexágono libre con más gasto a 3,0 km / (1 + tiendas a 3,0 km)",
+      "radio_km": 3.0,
+      "perdida_bs_mes": 86740,
+      "puesto_entre_libres": 5
+    }
   },
   "cobertura_censo": {
     "estados": {

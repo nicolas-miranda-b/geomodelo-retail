@@ -39,7 +39,7 @@ from geomodelo.explicacion import Explicacion
 from geomodelo.incertidumbre import Incertidumbre
 from geomodelo.linea_base import LineaBase
 from geomodelo.pipeline import Resultado
-from geomodelo.replicas import Replicas
+from geomodelo.replicas import OtraGravedad, Replicas
 from geomodelo.sensibilidad import Sensibilidad
 from geomodelo.verdad import Contraste, Verdad
 from geomodelo.veredicto import Veredicto
@@ -55,6 +55,7 @@ class Analisis:
     plan: Plan
     explicacion: Explicacion
     replicas: Replicas
+    otras_gravedades: tuple[OtraGravedad, ...]  # las réplicas con una verdad que el modelo no conoce
     veredicto: Veredicto
 
 
@@ -64,6 +65,7 @@ class Decision:
     sensibilidad: Sensibilidad
     linea_base: LineaBase | None  # None si ningún hexágono cumple la regla
     ficha_regla: Ficha | None
+    ficha_regla_gasto: Ficha | None = None
     cobertura: Cobertura | None = None  # None con la población simulada
     analisis: Analisis | None = None  # None solo con gravedad
 
@@ -79,6 +81,7 @@ def analizar(res: Resultado) -> Analisis:
         plan=aperturas.planificar(res, np.exp(ver.log_correccion)),
         explicacion=explicacion.explicar(res),
         replicas=replicas.replicar(res),
+        otras_gravedades=replicas.otras_gravedades(res),
         veredicto=veredicto.evaluar(res, ver, contraste, inc),
     )
 
@@ -92,6 +95,7 @@ def decidir(res: Resultado) -> Decision:
         sensibilidad=sens,
         linea_base=base,
         ficha_regla=ficha(res, base.sitio_regla) if base is not None else None,
+        ficha_regla_gasto=ficha(res, base.sitio_gasto) if base is not None else None,
         cobertura=cobertura.evaluar(res),
         analisis=analizar(res) if res.corregido else None,
     )

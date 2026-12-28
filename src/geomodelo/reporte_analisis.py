@@ -14,9 +14,11 @@ from geomodelo.decision import Analisis, Decision
 from geomodelo.explicacion import CON_EFECTO
 from geomodelo.formato import bs, decimal, miles, pct
 from geomodelo.geo import zona
+from geomodelo.linea_base import texto_regla_gasto
 from geomodelo.pipeline import Resultado
 from geomodelo.replicas import METODOS as METODOS_REPLICA
 from geomodelo.replicas import NOMBRE_METODO as NOMBRE_METODO_REPLICA
+from geomodelo.replicas import OtraGravedad, Replicas
 from geomodelo.ventas import ATRIBUTOS, MODELOS, NOMBRE_MODELO, columna
 from geomodelo.verdad import NOMBRE_METODO as NOMBRE_METODO_VERDAD
 from geomodelo.verdad import libres
@@ -81,6 +83,66 @@ def _de(n: int, total: int, verbo: str) -> str:
     return f"{n} de las {total} {verbo}n"
 
 
+def _mediana(rep: Replicas, metodo: str) -> str:
+    """Lo que deja de ganar un método en la mediana de las ciudades: «Bs 108.293»."""
+    return bs(float(np.median(rep.de(metodo))))
+
+
+def _veces(que: str, n: int, total: int) -> str:
+    """«no elige el mejor en ninguna de las 30» o «elige el mejor en 8 de las 30»."""
+    return f"no {que} en ninguna de las {total}" if n == 0 else f"{que} en {n} de las {total}"
+
+
+def _cobertura_media(rep: Replicas) -> float:
+    """Qué parte de los hexágonos libres cubre el intervalo jackknife+, en promedio de las ciudades."""
+    return float(np.mean([c.cobertura for c in rep.ciudades]))
+
+
+def _si_la_gravedad(res: Resultado, o: OtraGravedad) -> str:
+    """Lo que cambia de la gravedad del modelo: «el alcance real fuera de 5 km»."""
+    partes = []
+    if o.alcance_km != res.params.alcance_km:
+        partes.append(f"el alcance real fuera de {decimal(o.alcance_km, 0)} km")
+    if o.exponente != res.params.exponente_distancia:
+        partes.append(f"el exponente real fuera {decimal(o.exponente, 1)}")
+    return " y ".join(partes)
+
+
+def peor_gravedad(an: Analisis) -> OtraGravedad | None:
+    """La otra gravedad con que el modelo más deja de ganar, en la mediana de las ciudades."""
+    return max(an.otras_gravedades, key=lambda o: float(np.median(o.replicas.de("modelo"))), default=None)
+
+
+def frase_gasto_aqui(an: Analisis) -> str:
+    """La regla de gasto por tienda contra el modelo, en esta ciudad."""
+    con = an.contraste
+    modelo, gasto = round(con.arrepentimiento("modelo")), round(con.arrepentimiento("regla_gasto"))
+    if gasto < modelo:
+        return (
+            "**En esta ciudad pasa lo contrario: la regla de gasto por tienda elige mejor que el modelo**, y deja de "
+            f"ganar {bs(gasto)} contra {bs(modelo)}."
+        )
+    if gasto == modelo:
+        return f"En esta ciudad la regla de gasto por tienda deja de ganar lo mismo que el modelo ({bs(modelo)})."
+    return f"En esta ciudad también elige mejor el modelo: {bs(modelo)} contra {bs(gasto)}."
+
+
+def frase_gravedad(res: Resultado, an: Analisis) -> str:
+    """La ventaja del modelo: conoce la gravedad que generó las ventas. Y cuánto pierde sin ella."""
+    peor = peor_gravedad(an)
+    if peor is None:
+        return ""
+    rep, p = peor.replicas, res.params
+    n = len(rep.ciudades)
+    return (
+        "**El modelo juega con ventaja:** usa la misma gravedad con que se simularon las ventas (alcance de "
+        f"{decimal(p.alcance_km, 0)} km, exponente {decimal(p.exponente_distancia, 0)}), y en un caso real nadie la "
+        f"conoce. Si {_si_la_gravedad(res, peor)} y el modelo no lo supiera, dejaría de ganar una mediana de "
+        f"{_mediana(rep, 'modelo')} y {_veces('acertaría el mejor sitio', rep.entre_primeros('modelo', 1), n)} "
+        "ciudades."
+    )
+
+
 def sentencia(v: Veredicto) -> str:
     """Cómo le fue al sitio 1 contra la verdad: «acierta», «queda cerca» o «se equivoca»."""
     if v.puesto == 1:
@@ -133,7 +195,9 @@ def frase_veredicto(res: Resultado, dec: Decision, negrita: bool = True) -> str:
         )
         if rep.de("regla"):
             texto += f"; con la regla simple, {bs(float(np.median(rep.de('regla'))))}"
-        texto += "."
+        texto += f"; con la regla de gasto por tienda, {_mediana(rep, 'regla_gasto')}. {frase_gasto_aqui(an)}"
+        if ventaja := frase_gravedad(res, an):
+            texto += f" {ventaja}"
     return texto if negrita else texto.replace("**", "")
 
 
@@ -186,6 +250,22 @@ def bloque_titular(res: Resultado, dec: Decision) -> str:
         mediana = f"Modelo: **{bs(float(np.median(rep.de('modelo'))))} al mes**"
         if rep.de("regla"):
             mediana += f"; regla simple: {bs(float(np.median(rep.de('regla'))))}"
+        mediana += f"; regla de gasto por tienda: {_mediana(rep, 'regla_gasto')}"
+        peor = peor_gravedad(an)
+        otra = (
+            [
+                _fila(
+                    f"Si {_si_la_gravedad(res, peor)}, y no de {decimal(res.params.alcance_km, 0)} km"
+                    if peor.exponente == res.params.exponente_distancia
+                    else f"Si {_si_la_gravedad(res, peor)}",
+                    f"El modelo deja de ganar **{_mediana(peor.replicas, 'modelo')} al mes**, "
+                    f"{_veces('elige el mejor de verdad', peor.replicas.entre_primeros('modelo', 1), n)} y sus "
+                    f"intervalos de {pct(inc.nivel, 0)} cubren {pct(_cobertura_media(peor.replicas), 0)}",
+                )
+            ]
+            if peor is not None
+            else []
+        )
         filas += [
             _fila(f"En {n} ciudades simuladas, lo que se deja de ganar (mediana)", mediana),
             _fila(
@@ -200,6 +280,7 @@ def bloque_titular(res: Resultado, dec: Decision) -> str:
                 f"{len(res.mejores_margen)} se dejaría de ganar una mediana de "
                 f"{bs(float(np.median(rep.de_lista())))} al mes",
             ),
+            *otra,
         ]
     return "\n".join([frase_veredicto(res, dec), "", *filas])
 
@@ -246,7 +327,12 @@ def linea_base_verdad(dec: Decision) -> tuple[str, str] | None:
         return None
     con = an.contraste
     ventaja = con.margen["modelo"] - con.margen["regla"]
-    fila = _fila("Margen verdadero (verdad de la simulación)", bs(con.margen["regla"]), bs(con.margen["modelo"]))
+    fila = _fila(
+        "Margen verdadero (verdad de la simulación)",
+        bs(con.margen["regla"]),
+        bs(con.margen["regla_gasto"]),
+        bs(con.margen["modelo"]),
+    )
     if round(ventaja) >= 0:
         compara = (
             f"la ventaja verdadera del sitio del modelo sobre el de la regla es de **{bs(ventaja)} al mes**; la "
@@ -265,7 +351,16 @@ def linea_base_verdad(dec: Decision) -> tuple[str, str] | None:
         f"verdad, la regla deja de ganar {bs(con.arrepentimiento('regla'))} y el modelo, "
         f"{bs(con.arrepentimiento('modelo'))} (ver «Contra la verdad de la simulación»)."
     )
-    return fila, parrafo
+    segunda = f"**La segunda regla es más difícil de ganar** ({texto_regla_gasto(base)}). {frase_gasto_aqui(an)}"
+    if an.replicas.ciudades:
+        rep = an.replicas
+        gana, empata, pierde = rep.duelo("modelo", "regla_gasto")
+        segunda += (
+            f" En la mediana de {len(rep.ciudades)} ciudades simuladas, el modelo deja de ganar "
+            f"{_mediana(rep, 'modelo')} y esta regla, {_mediana(rep, 'regla_gasto')}: ciudad por ciudad, el modelo "
+            f"elige mejor en {gana}, igual en {empata} y peor en {pierde}."
+        )
+    return fila, f"{parrafo}\n\n{segunda}"
 
 
 def _contra_esperado(v: Veredicto) -> str:
@@ -357,10 +452,13 @@ def parrafos_recomendacion(res: Resultado, dec: Decision) -> list[str]:
         )
         if rep.de("regla"):
             otras += f"; la regla simple, {bs(float(np.median(rep.de('regla'))))}"
+        otras += f"; la de gasto por tienda, {_mediana(rep, 'regla_gasto')}"
         otras += (
             f". El modelo elige el mejor de verdad en {rep.entre_primeros('modelo', 1)} de {n} y uno de los 3 mejores "
             f"en {rep.entre_primeros('modelo', 3)}. {_esta_ciudad(an)} (ver «Contra la verdad de la simulación»)."
         )
+        if ventaja := frase_gravedad(res, an):
+            otras += f" {ventaja}"
         parrafos.append(otras)
     return parrafos
 
@@ -785,8 +883,76 @@ def bloque_verdad(res: Resultado, dec: Decision) -> str:
             _lista_corta(res, an),
             "",
             f"**Esta ciudad, entre las {len(rep.ciudades)}.** {_esta_ciudad(an)}.",
+            *_tabla_gravedades(res, an),
         ]
     return "\n".join(lineas)
+
+
+def _tabla_gravedades(res: Resultado, an: Analisis) -> list[str]:
+    """Las réplicas con otra gravedad en la verdad, contra las publicadas."""
+    if not an.otras_gravedades:
+        return []
+    p, nivel = res.params, an.incertidumbre.nivel
+
+    def fila(nombre: str, rep: Replicas) -> str:
+        n = len(rep.ciudades)
+        return _fila(
+            nombre,
+            f"**{_mediana(rep, 'modelo')}**",
+            f"{rep.entre_primeros('modelo', 1)} de {n}",
+            f"{rep.entre_primeros('modelo', 3)} de {n}",
+            _mediana(rep, "regla") if rep.de("regla") else "—",
+            _mediana(rep, "regla_gasto"),
+            pct(_cobertura_media(rep), 0),
+        )
+
+    def nombre(alcance: float, exponente: float) -> str:
+        return f"Alcance de {decimal(alcance, 0)} km, exponente {decimal(exponente, 1)}"
+
+    todas = [an.replicas, *(o.replicas for o in an.otras_gravedades)]
+    gana_siempre = all(
+        float(np.median(rep.de("modelo"))) < float(np.median(rep.de(regla)))
+        for rep in todas
+        for regla in ("regla", "regla_gasto")
+        if rep.de(regla)
+    )
+    peor = peor_gravedad(an)
+    cierre = (
+        "En la mediana, el modelo deja de ganar menos que las dos reglas simples con todas estas gravedades."
+        if gana_siempre
+        else "En la mediana, el modelo no siempre les gana a las dos reglas simples."
+    )
+    if peor is not None:
+        aqui, rep = peor.aqui, peor.replicas
+        cierre += (
+            f" Lo que más le cuesta es que {_si_la_gravedad(res, peor)}: deja de ganar {_mediana(rep, 'modelo')}, "
+            f"{_veces('elige el mejor sitio', rep.entre_primeros('modelo', 1), len(rep.ciudades))} y sus intervalos "
+            f"cubren {pct(_cobertura_media(rep), 0)} en vez de {pct(nivel, 0)}. En esta ciudad, con esa verdad, el "
+            f"sitio que elige el modelo queda {ordinal(aqui.puesto['modelo'])} y el de la regla de gasto por tienda, "
+            f"{ordinal(aqui.puesto['regla_gasto'])}."
+        )
+    return [
+        "",
+        f"**Si la gravedad real fuera otra.** En todo lo anterior el modelo usa la gravedad que generó las ventas: la "
+        f"misma forma, el mismo alcance ({decimal(p.alcance_km, 0)} km) y el mismo exponente "
+        f"({decimal(p.exponente_distancia, 0)}). Aquí las ventas salen de otra y el modelo sigue con la suya, en las "
+        "mismas ciudades (Bs al mes que se dejan de ganar, mediana):",
+        "",
+        _fila(
+            "Gravedad que genera las ventas",
+            "Modelo",
+            "El modelo elige el mejor",
+            "Uno de los 3 mejores",
+            "Regla simple",
+            "Regla de gasto por tienda",
+            f"Cobertura del intervalo de {pct(nivel, 0)}",
+        ),
+        "|---|---:|---:|---:|---:|---:|---:|",
+        fila(f"{nombre(p.alcance_km, p.exponente_distancia)} (la que usa el modelo)", an.replicas),
+        *(fila(nombre(o.alcance_km, o.exponente), o.replicas) for o in an.otras_gravedades),
+        "",
+        cierre,
+    ]
 
 
 def _duelo_con_el_boosting(an: Analisis) -> str:
@@ -914,8 +1080,28 @@ def frase_ingles(res: Resultado, dec: Decision) -> str:
             f"model's pick leaves a median of Bs {round(float(np.median(rep.de('modelo')))):,} per month on the table "
             f"versus the best site (it picks the true best in {rep.entre_primeros('modelo', 1)} of {n} cities and "
             f"one of the top 3 in {rep.entre_primeros('modelo', 3)}); the rule of thumb, "
-            f"Bs {round(float(np.median(rep.de('regla')))):,}."
+            f"Bs {round(float(np.median(rep.de('regla')))):,}; the spending-per-store rule, "
+            f"Bs {round(float(np.median(rep.de('regla_gasto')))):,}."
         )
+        con = an.contraste
+        gasto, modelo = round(con.arrepentimiento("regla_gasto")), round(con.arrepentimiento("modelo"))
+        if gasto < modelo:
+            texto += (
+                " In this city it is the other way round: the spending-per-store rule picks better than the model "
+                f"(Bs {gasto:,} versus Bs {modelo:,})."
+            )
+        peor = peor_gravedad(an)
+        if peor is not None:
+            otras, p = peor.replicas, res.params
+            aciertos = otras.entre_primeros("modelo", 1)
+            texto += (
+                " The model has an edge no real project has: it knows the gravity law that generated the sales "
+                f"({p.alcance_km:.0f} km reach, exponent {p.exponente_distancia:.0f}). If the true law had a "
+                f"{peor.alcance_km:.0f} km reach and exponent {peor.exponente:.1f}, its median loss would be "
+                f"Bs {round(float(np.median(otras.de('modelo')))):,} per month, it would pick the true best in "
+                f"{aciertos if aciertos else 'none'} of the {len(otras.ciudades)} cities and its "
+                f"{round(100 * inc.nivel)} % intervals would cover {round(100 * _cobertura_media(otras))} %."
+            )
     return texto
 
 
@@ -1016,7 +1202,8 @@ def bloque_tecnicas(res: Resultado, dec: Decision) -> str:
         base = "—"
         if rep.de("regla"):
             base = (
-                f"Regla simple: {bs(float(np.median(rep.de('regla'))))}; solo gravedad: "
+                f"Regla simple: {bs(float(np.median(rep.de('regla'))))}; regla de gasto por tienda: "
+                f"{_mediana(rep, 'regla_gasto')}; solo gravedad: "
                 f"{bs(float(np.median(rep.de('huff'))))}"
             )
             if rep.de("gbm"):

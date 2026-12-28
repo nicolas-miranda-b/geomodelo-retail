@@ -82,7 +82,9 @@ def test_forma_de_las_claves_nuevas(resultado_chico: Resultado) -> None:
         assert set(quiebre) == {"factor", "nombre", "contra", "rival", "mult", "umbral", "unidad", "en_rango"}
     base = datos["linea_base"]
     assert set(base) == {"regla", "criterio", "radio_km", "distancia_km", "regla_sitio", "modelo_sitio", "perdida",
-                         "puesto", "libres"}  # fmt: skip
+                         "puesto", "libres", "regla_gasto"}  # fmt: skip
+    assert set(base["regla_gasto"]) == {"regla", "radio_km", "sitio", "perdida", "puesto"}
+    assert set(base["regla_gasto"]["sitio"]) == CLAVES_SITIO
     assert set(base["regla_sitio"]) == set(base["modelo_sitio"]) == CLAVES_SITIO
     margenes = {h["h"]: h["margen"] for h in datos["hexagonos"]}
     assert margenes[comparacion["ranking"][0]] == comparacion["sitios"][0]["margen"]
