@@ -690,7 +690,7 @@ def figura_replicas(res: Resultado, an: Analisis, ruta: Path) -> None:
     regla = float(np.median(rep.de("regla"))) if rep.de("regla") else None
     titulo = f"En {len(rep.ciudades)} ciudades simuladas, el modelo deja de ganar {_mil(modelo)} al mes"
     if regla is not None:
-        titulo += f"; la regla, {_mil(regla)}"
+        titulo += f"; la regla simple, {_mil(regla)}"
     _encabezado(
         figura,
         titulo,

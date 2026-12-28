@@ -7,7 +7,8 @@ Orden de los pasos (y de las extracciones del generador aleatorio):
    los dos casos, así las tiendas caen en las mismas celdas;
 3. tiendas propias y de la competencia, y la atracción de cada competidor;
 4. Huff reparte la demanda entre las tiendas;
-5. ventas "observadas" de las tiendas propias (simuladas: Huff x efectos x ruido);
+5. ventas "observadas" de las tiendas propias (simuladas: Huff x efectos x ruido). Por defecto es el
+   mismo Huff del modelo; con ``params.gravedad_verdad``, uno con otro alcance u otro exponente;
 6. modelos de ventas validados dejando una tienda fuera; se elige el de menor MAPE;
 7. cada hexágono como local nuevo: venta, canibalización, venta neta;
 8. alquiler simulado (generador aparte) y margen de contribución; ranking por margen.
@@ -28,7 +29,7 @@ from geomodelo.config import RUTA_CENSO, Parametros
 from geomodelo.costos import Costos, calcular_costos
 from geomodelo.expansion import Evaluacion, evaluar_sitios, mejores_sitios
 from geomodelo.grilla import Grilla, construir_grilla
-from geomodelo.huff import Reparto, evaluar_aperturas, repartir
+from geomodelo.huff import Apertura, Reparto, evaluar_aperturas, repartir
 from geomodelo.simulacion import (
     Poblacion,
     Tiendas,
@@ -62,6 +63,8 @@ class Resultado:
     mejores: list[int]  # ranking por venta neta (el de la demo publicada)
     costos: Costos
     mejores_margen: list[int]  # ranking principal: por margen de contribución
+    huff_verdad_propias: NDArray[np.float64]  # venta de Huff de cada tienda propia con la gravedad de la verdad
+    apertura_verdad: Apertura  # cada hexágono como local nuevo, con la gravedad de la verdad
 
     @property
     def venta_huff_propias(self) -> NDArray[np.float64]:
@@ -104,12 +107,16 @@ def reejecutar(res: Resultado, censo: Censo) -> Resultado:
     return _calcular(res.params, res.grilla, res.resumen_vias, res.corregido, censo)
 
 
-def con_otra_semilla(res: Resultado, semilla: int) -> Resultado:
+def con_otra_semilla(res: Resultado, semilla: int, gravedad_verdad: tuple[float, float] | None = None) -> Resultado:
     """Otra ciudad simulada sobre la misma grilla y el mismo censo: otras tiendas, otras ventas, otro alquiler.
+
+    Con ``gravedad_verdad`` = (alcance, exponente), las ventas observadas y la verdad salen de esa gravedad y
+    el modelo sigue usando la suya. Las tiendas, los efectos y los ruidos son los mismos de esa semilla.
 
     Lanza :class:`RedSinVenta` si con esa semilla una tienda propia cae donde no vive nadie a su alcance.
     """
-    return _calcular(replace(res.params, semilla=semilla), res.grilla, res.resumen_vias, res.corregido, res.censo)
+    params = replace(res.params, semilla=semilla, gravedad_verdad=gravedad_verdad)
+    return _calcular(params, res.grilla, res.resumen_vias, res.corregido, res.censo)
 
 
 def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: bool, censo: Censo | None) -> Resultado:
@@ -138,9 +145,24 @@ def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: b
             f"con la semilla {params.semilla} una tienda propia queda sin población a su alcance: Huff no le "
             "asigna venta y no hay cociente que aprender; prueba con otra semilla"
         )
+    reparto_verdad = reparto
+    if not params.conoce_la_gravedad:
+        alcance, exponente = params.gravedad_verdad or (params.alcance_km, params.exponente_distancia)
+        reparto_verdad = repartir(
+            poblacion.demanda,
+            grilla.distancias[:, tiendas.todas],
+            tiendas.atraccion,
+            alcance,
+            params.desfase_km,
+            params.fuga,
+            exponente,
+        )
+    huff_verdad = reparto_verdad.ventas[:n_propias]
+    if not np.all(huff_verdad > 0):
+        raise RedSinVenta(f"con la semilla {params.semilla} una tienda propia queda sin venta en la verdad")
     x_propias = atributos(tiendas.propias, huff_propias, grilla, poblacion, tiendas, son_propias=True)
     observadas = simular_ventas_observadas(
-        huff_propias,
+        huff_verdad,
         columna(x_propias, "troncal_km"),
         columna(x_propias, "ingreso_1500m"),
         columna(x_propias, "competidores_1km"),
@@ -158,6 +180,16 @@ def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: b
         params.desfase_km,
         exponente=params.exponente_distancia,
     )
+    apertura_verdad = apertura
+    if not params.conoce_la_gravedad:
+        apertura_verdad = evaluar_aperturas(
+            reparto_verdad,
+            grilla.distancias,
+            np.arange(n_propias, dtype=np.int64),
+            alcance,
+            params.desfase_km,
+            exponente=exponente,
+        )
     x_candidatos = atributos(candidatos, apertura.venta, grilla, poblacion, tiendas, son_propias=False)
     if corregir:
         correccion = np.exp(modelo.predecir_log(x_candidatos))
@@ -192,4 +224,6 @@ def _calcular(params: Parametros, grilla: Grilla, vias: ResumenVias, corregir: b
         mejores=mejores,
         costos=costos,
         mejores_margen=mejores_margen,
+        huff_verdad_propias=huff_verdad,
+        apertura_verdad=apertura_verdad,
     )

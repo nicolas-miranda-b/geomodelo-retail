@@ -97,6 +97,9 @@ class SupuestosAnalisis:
     aperturas_exactas: int = 4  # hasta qué tamaño de plan se compara con el óptimo exacto
     instancia_exacta: int = 30  # candidatos de la instancia chica en que se enumeran todos los planes
     replicas: int = 30  # ciudades simuladas (otras semillas) en que se repite la decisión
+    # Otras gravedades con que se genera la verdad, (alcance en km, exponente): el modelo sigue usando la
+    # suya. Las ventas observadas también salen de esa otra gravedad. Vacío: no se prueba.
+    otras_gravedades: tuple[tuple[float, float], ...] = ((5.0, 2.0), (3.0, 1.5), (3.0, 2.5))
 
     def __post_init__(self) -> None:
         if not 0.5 <= self.nivel_intervalo < 1:
@@ -107,6 +110,8 @@ class SupuestosAnalisis:
             raise ValueError("el plan exacto no puede tener más aperturas que el plan")
         if self.instancia_exacta < self.aperturas_exactas or self.replicas < 0:
             raise ValueError("la instancia exacta tiene que alcanzar para el plan y las réplicas no son negativas")
+        if any(alcance <= 0 or exponente <= 0 for alcance, exponente in self.otras_gravedades):
+            raise ValueError("el alcance y el exponente de las otras gravedades tienen que ser positivos")
 
 
 @dataclass(frozen=True)
@@ -133,6 +138,8 @@ class Parametros:
     desfase_km: float = 0.25
     fuga: float = 0.12
     exponente_distancia: float = 2.0
+    # La gravedad que genera la verdad de la simulación, (alcance, exponente). None: la misma del modelo.
+    gravedad_verdad: tuple[float, float] | None = None
     # Evaluación de sitios nuevos
     radio_competidores_km: float = 1.0
     separacion_ranking_km: float = 1.2
@@ -143,8 +150,14 @@ class Parametros:
     costos: SupuestosCosto = field(default_factory=SupuestosCosto)
     n_comparar: int = 3
     radio_poblacion_regla_km: float = 2.0  # la regla simple mira la población a 2 km
+    radio_regla_gasto_km: float = 3.0  # la segunda regla: gasto y tiendas a 3 km
     sensibilidad: SupuestosSensibilidad = field(default_factory=SupuestosSensibilidad)
     analisis: SupuestosAnalisis = field(default_factory=SupuestosAnalisis)
+
+    @property
+    def conoce_la_gravedad(self) -> bool:
+        """El modelo usa la misma gravedad que generó las ventas (el caso base, y el más favorable)."""
+        return self.gravedad_verdad in (None, (self.alcance_km, self.exponente_distancia))
 
     def __post_init__(self) -> None:
         if self.poblacion not in FUENTES_POBLACION:
@@ -171,6 +184,11 @@ def escenario_chico(semilla: int = SEMILLA, poblacion: str = "censo") -> Paramet
         n_competencia=12,
         n_mejores=4,
         analisis=SupuestosAnalisis(
-            simulaciones=2_000, aperturas=4, aperturas_exactas=3, instancia_exacta=12, replicas=3
+            simulaciones=2_000,
+            aperturas=4,
+            aperturas_exactas=3,
+            instancia_exacta=12,
+            replicas=3,
+            otras_gravedades=((5.0, 2.0),),
         ),
     )

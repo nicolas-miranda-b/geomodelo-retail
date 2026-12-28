@@ -1,3 +1,4 @@
 criterio,h3,zona,lat,lon,puesto_margen,puesto_venta_neta,puesto_entre_libres,venta_bs,canibalizacion_bs,venta_neta_bs,margen_bruto_venta_bs,margen_perdido_canibalizacion_bs,alquiler_bs_m2,alquiler_bs,costo_fijo_bs,margen_bs,competidores_1km,propia_mas_cercana_km,troncal_1km_km,poblacion_2km
 regla,888b22cedbfffff,"Sureste, a 8,4 km del centro",-17.81598,-63.11013,,,161,4294062,2019263,2274799,944694,444238,62.3,62312,220000,218144,1,2.33,0.0,102482
+regla_gasto,888b221b3bfffff,"Noreste, a 7,8 km del centro",-17.73792,-63.12534,,,5,6480801,871021,5609780,1425776,191625,66.7,66733,220000,947418,0,4.06,0.0,67757
 modelo,888b221b31fffff,"Noreste, a 8,6 km del centro",-17.73639,-63.11708,1,1,1,7167094,1200870,5966224,1576761,264192,58.4,58411,220000,1034158,0,3.58,0.0,77853

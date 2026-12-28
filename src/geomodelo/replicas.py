@@ -9,7 +9,7 @@ simulación (``verdad.py``), el sitio que elige cada método:
 * el modelo que elige la validación dejando una tienda fuera (el método del README);
 * cada modelo por su cuenta: solo gravedad, Ridge y gradient boosting;
 * **conservador**: el sitio de mayor margen en el extremo bajo de su intervalo jackknife+;
-* la regla simple de la línea base.
+* las dos reglas simples de la línea base.
 
 Para cada método se informa el arrepentimiento (cuánto margen se deja de ganar frente al mejor
 hexágono libre de verdad) y en cuántas ciudades elige un sitio entre los tres mejores de verdad.
@@ -22,6 +22,11 @@ sitio 1 cubrió su venta verdadera, si el mejor hexágono de verdad está en el 
 cuánto se dejaría de ganar abriendo el mejor de verdad del ranking (la lista corta con una
 verificación de campo perfecta) y el arrepentimiento esperado contra el realizado. ``Replicas.duelo``
 cuenta, ciudad por ciudad, cuándo un método deja de ganar menos, lo mismo o más que otro.
+
+**Con otra gravedad.** En las réplicas de arriba el modelo conoce la gravedad que generó las ventas (el
+mismo alcance y el mismo exponente). ``otras_gravedades`` las repite en las mismas semillas con una
+verdad de otro alcance u otro exponente, sin decírselo al modelo: es la prueba que un caso real
+siempre tiene, porque ahí nadie conoce la regla.
 
 Si con una semilla una tienda propia queda sin venta de Huff (no hay cociente que aprender), se
 salta a la siguiente: el número de semillas probadas se informa.
@@ -37,7 +42,7 @@ from geomodelo import incertidumbre, verdad, veredicto
 from geomodelo.expansion import mejores_sitios
 from geomodelo.pipeline import RedSinVenta, Resultado, con_otra_semilla
 
-METODOS = ("modelo", "huff", "ridge", "gbm", "conservador", "regla")
+METODOS = ("modelo", "huff", "ridge", "gbm", "conservador", "regla", "regla_gasto")
 NOMBRE_METODO = {**verdad.NOMBRE_METODO, "conservador": "Conservador (extremo bajo del intervalo)"}
 TOPE_INTENTOS = 3  # semillas probadas por cada réplica pedida, como máximo
 
@@ -104,6 +109,16 @@ class Replicas:
         return [c.arrepentimiento_lista for c in self.ciudades]
 
 
+@dataclass(frozen=True)
+class OtraGravedad:
+    """Las réplicas con una verdad de otra gravedad. El modelo sigue con la suya."""
+
+    alcance_km: float
+    exponente: float
+    aqui: Ciudad  # la ciudad de la corrida, con esa verdad
+    replicas: Replicas
+
+
 def ciudad(res: Resultado) -> Ciudad:
     """Todos los métodos de una ciudad contra su verdad."""
     ver = verdad.calcular(res)
@@ -139,16 +154,36 @@ def ciudad(res: Resultado) -> Ciudad:
     )
 
 
-def replicar(res: Resultado, replicas: int | None = None) -> Replicas:
-    """La decisión en ``replicas`` ciudades simuladas más (por defecto, las de ``SupuestosAnalisis``)."""
+def replicar(
+    res: Resultado, replicas: int | None = None, gravedad_verdad: tuple[float, float] | None = None
+) -> Replicas:
+    """La decisión en ``replicas`` ciudades simuladas más (por defecto, las de ``SupuestosAnalisis``).
+
+    ``gravedad_verdad`` = (alcance, exponente): las ventas y la verdad salen de esa gravedad.
+    """
     pedidas = res.params.analisis.replicas if replicas is None else replicas
     ciudades: list[Ciudad] = []
     probadas = 0
     while len(ciudades) < pedidas and probadas < TOPE_INTENTOS * pedidas:
         probadas += 1
         try:
-            otra = con_otra_semilla(res, res.params.semilla + probadas)
+            otra = con_otra_semilla(res, res.params.semilla + probadas, gravedad_verdad)
         except RedSinVenta:
             continue
         ciudades.append(ciudad(otra))
     return Replicas(ciudades=tuple(ciudades), semillas_probadas=probadas)
+
+
+def otras_gravedades(res: Resultado) -> tuple[OtraGravedad, ...]:
+    """Las réplicas repetidas con cada gravedad de ``SupuestosAnalisis.otras_gravedades``."""
+    if not res.params.analisis.replicas:
+        return ()
+    return tuple(
+        OtraGravedad(
+            alcance_km=alcance,
+            exponente=exponente,
+            aqui=ciudad(con_otra_semilla(res, res.params.semilla, (alcance, exponente))),
+            replicas=replicar(res, gravedad_verdad=(alcance, exponente)),
+        )
+        for alcance, exponente in res.params.analisis.otras_gravedades
+    )

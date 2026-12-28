@@ -1,0 +1,29 @@
+alcance_km,exponente,conocida_por_el_modelo,metodo,nombre,ciudades,arrepentimiento_mediano_bs,arrepentimiento_medio_bs,elige_el_mejor,elige_uno_de_los_3_mejores,cobertura_jackknife_media,arrepentimiento_en_esta_ciudad_bs,puesto_en_esta_ciudad
+3.0,2.0,sí,modelo,Modelo elegido por la validación,30,108293,171253,8,17,0.8636,535769,27
+3.0,2.0,sí,huff,Solo gravedad (Huff calibrado),30,297457,320534,2,9,0.8636,535769,27
+3.0,2.0,sí,ridge,Huff + Ridge,30,244683,228781,6,12,0.8636,535769,27
+3.0,2.0,sí,gbm,Huff + gradient boosting,30,127100,146194,9,17,0.8636,535769,27
+3.0,2.0,sí,conservador,Conservador (extremo bajo del intervalo),30,159805,210630,6,13,0.8636,,
+3.0,2.0,sí,regla,Regla simple,30,808721,920341,0,0,0.8636,1115785,187
+3.0,2.0,sí,regla_gasto,Regla de gasto por tienda,30,403927,417648,4,8,0.8636,204304,4
+5.0,2.0,no,modelo,Modelo elegido por la validación,30,269595,303072,0,8,0.7435,642583,75
+5.0,2.0,no,huff,Solo gravedad (Huff calibrado),30,392428,389789,0,5,0.7435,642583,75
+5.0,2.0,no,ridge,Huff + Ridge,30,281120,298232,1,7,0.7435,642583,75
+5.0,2.0,no,gbm,Huff + gradient boosting,30,264940,297486,0,7,0.7435,642583,75
+5.0,2.0,no,conservador,Conservador (extremo bajo del intervalo),30,329242,336153,1,6,0.7435,642583,75
+5.0,2.0,no,regla,Regla simple,30,569773,655441,0,0,0.7435,887726,190
+5.0,2.0,no,regla_gasto,Regla de gasto por tienda,30,453926,447318,1,5,0.7435,388344,17
+3.0,1.5,no,modelo,Modelo elegido por la validación,30,114267,154920,6,16,0.8119,424765,11
+3.0,1.5,no,huff,Solo gravedad (Huff calibrado),30,285914,314123,2,9,0.8119,574776,29
+3.0,1.5,no,ridge,Huff + Ridge,30,215000,227925,5,12,0.8119,574776,29
+3.0,1.5,no,gbm,Huff + gradient boosting,30,183183,179682,4,14,0.8119,424765,11
+3.0,1.5,no,conservador,Conservador (extremo bajo del intervalo),30,171085,216319,4,12,0.8119,424765,11
+3.0,1.5,no,regla,Regla simple,30,876801,999259,0,0,0.8119,1171423,197
+3.0,1.5,no,regla_gasto,Regla de gasto por tienda,30,433056,447672,4,7,0.8119,214914,4
+3.0,2.5,no,modelo,Modelo elegido por la validación,30,161927,167292,8,16,0.8681,491442,26
+3.0,2.5,no,huff,Solo gravedad (Huff calibrado),30,297717,305331,2,9,0.8681,491442,26
+3.0,2.5,no,ridge,Huff + Ridge,30,221307,204309,5,15,0.8681,491442,26
+3.0,2.5,no,gbm,Huff + gradient boosting,30,176048,161048,8,14,0.8681,491442,26
+3.0,2.5,no,conservador,Conservador (extremo bajo del intervalo),30,142185,158348,10,16,0.8681,491442,26
+3.0,2.5,no,regla,Regla simple,30,715630,830895,0,1,0.8681,1044804,172
+3.0,2.5,no,regla_gasto,Regla de gasto por tienda,30,361587,383430,4,8,0.8681,196588,3

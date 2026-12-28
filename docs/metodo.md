@@ -276,7 +276,7 @@ arma el ranking por venta neta $N_k$, que se conserva como columna y es el de la
 Cada sitio se evalúa como **única** apertura. Abrir dos sitios de la lista a la vez no suma sus
 márgenes: se quitarían venta entre ellos (ver los límites en el README).
 
-## 10. Línea base: una regla simple (`linea_base.py`)
+## 10. Línea base: dos reglas simples (`linea_base.py`)
 
 La regla elige el hexágono libre ($\mathcal{L}$: sin tienda propia ni de la competencia) con más
 población a 2 km, sin ninguna tienda propia a menos de $X$ km:
@@ -291,6 +291,15 @@ $X$ es el espaciado que la cadena ya usa: la mediana, entre las tiendas propias,
 propia más cercana (2,1 km con la semilla del README). Empate: identificador H3. Se informa lo que se
 pierde por mes siguiendo la regla, $M_{k^*} - M_{k^{\text{regla}}}$, con $k^*$ el primero del ranking,
 y el puesto de $k^{\text{regla}}$ entre todos los hexágonos libres ordenados por $M$.
+
+La segunda regla mira también a la competencia: el hexágono libre con más gasto por tienda,
+
+```math
+k^{\text{gasto}} = \arg\max_{k \in \mathcal{L}}\ \frac{\sum_{c:\ d_{kc} \le 3} D_c}{1 + \#\{j:\ d_{kj} \le 3\}}
+```
+
+con $j$ todas las tiendas, propias y de la competencia, y el 1 por la nueva. El radio es el alcance del
+Huff del modelo. El gasto se redondea a Bs antes de dividir; empate, identificador H3.
 
 ## 11. Sensibilidad y quiebres (`sensibilidad.py`)
 
@@ -502,6 +511,14 @@ hexágonos libres con alguien al alcance, contra el error dejando una tienda fue
 verdaderos del sitio que elige cada método (el modelo elegido, cada modelo, la regla simple); y el
 **arrepentimiento**, $\max_{k \in \mathcal{L}} M_k^{\text{verdad}} - M_{\text{elegido}}^{\text{verdad}}$.
 
+**La ventaja del modelo.** $V_k$ y las pérdidas de esa fórmula son las del Huff del modelo: la verdad usa su
+misma forma, su alcance, su exponente y su fuga. Con `gravedad_verdad = (alcance, exponente)` la verdad
+sale de otro Huff $V'_k$, igual en todo lo demás: las ventas observadas de las tiendas propias son
+$V'_i \exp(\text{efectos}_i + \epsilon_i)$, y la venta y la canibalización verdaderas de un local nuevo salen de
+$V'_k$ y de sus pérdidas. El modelo sigue calculando $V_k$ con 3 km y exponente 2, y aprende de esas ventas.
+La corrección verdadera pasa a ser $\log(V^{\text{verdad}}_k / V_k)$; donde el modelo no ve a nadie y la verdad
+sí, es infinita y ningún intervalo la cubre.
+
 **Qué no hace.** Mide si el método recupera una regla conocida, que el modelo podría aprender. No dice
 cómo le iría con ventas reales, donde la regla no se conoce y puede no estar entre los atributos.
 
@@ -522,6 +539,12 @@ cubrió su venta verdadera, el puesto del mejor hexágono de verdad en el rankin
 fuera), lo que se deja de ganar abriendo el mejor de verdad del ranking, y el arrepentimiento esperado
 contra el realizado entre los del ranking. Y el **duelo** entre dos métodos: en cuántas ciudades uno
 deja de ganar menos, lo mismo o más que el otro (en Bs enteros; si eligen el mismo hexágono, empatan).
+
+**Con otra gravedad.** Las mismas ciudades (mismas semillas, tiendas, efectos y ruidos) se repiten con la
+verdad de otro Huff (paso 17): alcance de 5 km, exponente 1,5 y exponente 2,5, uno a la vez
+(`SupuestosAnalisis.otras_gravedades`). Los exponentes son los extremos que ya usa la sensibilidad; el
+alcance de 5 km es un caso elegido para la prueba, no una medición. No se probó otra forma (por ejemplo,
+una caída exponencial con la distancia) ni varias diferencias a la vez.
 
 **Qué se probó y no sirvió.** Un dominio de aplicabilidad genérico (descartar candidatos lejos de toda
 tienda en el espacio de los 10 atributos estandarizados) no cambió la elección en la ciudad del README:
